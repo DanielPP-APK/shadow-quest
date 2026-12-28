@@ -3,3 +3,12 @@ dist
 .wrangler
 .DS_Store
 *.local
+
+# Logs
+npm-debug.log*
+
+# Environment files
+.env
+
+# OS files
+Thumbs.db

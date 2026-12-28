@@ -1,13 +1,14 @@
-# Dependencies
-node_modules/
+node_modules
+dist
+.wrangler
+.DS_Store
+*.local
 
 # Logs
 npm-debug.log*
 
 # Environment files
 .env
-.env.local
 
 # OS files
-.DS_Store
 Thumbs.db

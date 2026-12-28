@@ -1,0 +1,26 @@
+export const THEMES = {
+  day: {
+    sky: ['#3f8fdc', '#5aa6e8', '#7cbdf0', '#9fd2f3', '#c2e6f2', '#dcf2ea'],
+    orb: '#fff6cf', orbGlow: '#d9f0f0', cloud: '#f4fbfb', cloudShade: '#cfe6f0',
+    hills: '#8fc4cf', far: '#5fa3a0', farLight: '#74b3aa', mid: '#2f7560', midLight: '#3f8b6a',
+    near: '#1c5046', nearLight: '#276553',
+    leaf: ['#1d5a3c', '#2a7544', '#41914a', '#66ad4f'], bark: '#54382c', barkLight: '#74503a',
+    grass: '#6cc04a', grassLight: '#a4e05c', grassDark: '#3b8a3e',
+    dirt: '#80543a', dirtLight: '#99694a', dirtDark: '#5f3c2e', deep: '#432a26',
+    stone: '#8b93a0', stoneLight: '#b4bcc4', stoneDark: '#5b6273',
+    wood: '#a8713f', woodLight: '#d09a56', woodDark: '#6a4329',
+    flowers: ['#ffffff', '#ffd84a', '#ff7f9c'], mote: '#c9ee78', motes: 'leaf',
+  },
+  dusk: {
+    sky: ['#141a42', '#1d2658', '#2a3670', '#3d4a8a', '#5d61a0', '#8c7bb0'],
+    orb: '#f3f0d2', orbGlow: '#36437f', cloud: '#4c5796', cloudShade: '#38437f',
+    hills: '#454f8c', far: '#2f3c74', farLight: '#3a4a82', mid: '#1c2b57', midLight: '#25396a',
+    near: '#111c3e', nearLight: '#18274c',
+    leaf: ['#11343f', '#17474c', '#205d58', '#327a65'], bark: '#2c2440', barkLight: '#413356',
+    grass: '#3a9c78', grassLight: '#74d69a', grassDark: '#1f6a60',
+    dirt: '#4d3f63', dirtLight: '#625178', dirtDark: '#372d4d', deep: '#241d38',
+    stone: '#67709a', stoneLight: '#929bc2', stoneDark: '#40466c',
+    wood: '#8a5f58', woodLight: '#b98672', woodDark: '#533a48',
+    flowers: ['#9be8ff', '#d9a5ff', '#7cf0c0'], mote: '#f2ff9a', motes: 'firefly',
+  },
+};

@@ -1,0 +1,23 @@
+{
+  "name": "shadow-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 2D pixel-art forest platformer that runs entirely in the browser.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/jacquard-24": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0"
+  }
+}

@@ -6,9 +6,10 @@ import { GROUND_ART, HOUSE_ART, TREE_ART } from './SceneryArt.js';
 // Extra ground drawn under the level, for tall portrait screens.
 const EXTRA_ROWS = 10;
 
-const houses = [];
-/** A house of 90 by 67 pixels. roof: 0 red, 1 blue, 2 green, 3 purple. */
-const housePicture = (roof) => (houses[roof] ??= paint(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...HOUSE_ART.roofs[roof] }));
+const ROOFS = ['red', 'blue', 'green', 'purple'];
+const houses = {};
+/** A house of 90 by 67 pixels. */
+const housePicture = (roof) => (houses[roof] ??= paint(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...HOUSE_ART.roofs[ROOFS.indexOf(roof)] }));
 
 const painted = (art) => paint(art.rows, art.colors);
 
@@ -32,7 +33,7 @@ export function* renderLevel(level, theme) {
     }
   }
   drawGrass(ctx, level, theme, rnd);
-  for (const col of level.houses) ctx.drawImage(housePicture(col % 4), col * TILE - 9, 15 * TILE - 67);
+  for (const [col, roof] of level.houses) ctx.drawImage(housePicture(roof), col * TILE - 9, 15 * TILE - 67);
   return canvas;
 }
 

@@ -20,7 +20,8 @@ export const ZONES = {
   town: {
     name: 'Hollowbrook', theme: 'day', music: 'day', minLevel: 1, safe: true, east: 'greenwood',
     chunks: [start(), flat(52), finish()], mobs: [],
-    npcs: [['rowan', 14], ['bram', 26], ['ivy', 38], ['odette', 50]], houses: [18, 30, 42, 54],
+    npcs: [['rowan', 14], ['bram', 26], ['ivy', 38], ['odette', 50]],
+    houses: [[18, 'blue'], [30, 'red'], [42, 'green'], [54, 'purple']], // each beside its owner
   },
   greenwood: {
     name: 'The Greenwood', theme: 'day', music: 'day', minLevel: 1, west: 'town', east: 'duskfall',

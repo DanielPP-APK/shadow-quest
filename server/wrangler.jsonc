@@ -1,0 +1,13 @@
+{
+  // The online version: one Worker serves the built game and runs the shared world.
+  // From the project folder: npm run online (local) or npm run deploy:online (Cloudflare).
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "shadow-quest-online",
+  "main": "index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "../dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "REALM", "class_name": "RealmServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RealmServer"] }],
+  // Comma-separated sites that may connect from elsewhere, for example https://shadow-quest.pages.dev
+  "vars": { "ALLOWED_ORIGINS": "" }
+}

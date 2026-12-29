@@ -1,8 +1,8 @@
 # Shadow Quest
 
-A 2D pixel-art platformer that runs entirely in the browser. Cross two forest levels, collect coins, stomp slimes and reach the portal.
+A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through four areas and face the Slime King, alone or with other players. The original two-level platformer is still here under "Classic levels".
 
-Built with HTML5 Canvas, plain JavaScript and Vite. There is no game engine, backend, database, API key or environment variable. All art and audio is original and generated in code; the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
+Built with HTML5 Canvas, plain JavaScript and Vite, without a game engine. Solo play needs no server and saves in the browser. The online world is a small Cloudflare Worker with one Durable Object. All art and audio is original and generated in code; the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
 
 ## Run it locally
 
@@ -14,7 +14,10 @@ npm run dev        # development server with live reload
 npm test           # physics, gameplay and level tests
 npm run build      # production build, written to dist/
 npm run preview    # serve dist/ locally to check it
+npm run online     # build, then run the game with its online world on port 8787
 ```
+
+To work on the online part with live reload, keep `npm run online` running and open `npm run dev` beside it.
 
 Open the address Vite prints. Opening `index.html` straight from disk does not work, because browsers block JavaScript modules on `file://`.
 
@@ -24,11 +27,24 @@ Open the address Vite prints. Opening `index.html` straight from disk does not w
 | --- | --- | --- |
 | Move | A / D or Left / Right | On-screen arrows |
 | Jump (hold to go higher) | Space, W or Up | Jump button |
-| Pause | Esc | Pause button |
+| Attack | J or 1 (hold to repeat) | First skill button |
+| Skills | 2, 3, 4 | Skill buttons |
+| Health / mana potion | R / F | Potion buttons |
+| Talk, use a portal | E | Button that appears |
+| Bag, hero, quests, social, map | B, C, Q, P, M | Buttons |
+| Chat | Enter (`/w name message` whispers) | Chat button |
+| Menu | Esc | Menu button |
 
-Menus work with the mouse, touch, or arrow keys and Enter.
+## Online game
 
-## Rules
+- Classes: warrior, mage and healer, each with four skills. The highest level is 20.
+- Nine quests, shops, equipment and drops. Areas open at levels 1, 4, 8 and 12.
+- Online only: chat, parties of up to four, trading, guilds of up to 30, and golden slime events.
+- There are no passwords. Each online hero has a secret key, kept in the browser that made it. Copy it under Online world > "Move or delete a hero" to play elsewhere. A lost key cannot be recovered.
+- The server decides fights, loot, gold and trades, and rejects impossible movement. It stores the hero, its guild and a hash of the key.
+- Chat has rate limits and a personal block list, but no word filter or reporting. Someone should look after a public world.
+
+## Classic rules
 
 - You have 3 hearts per level. Slimes, spikes and pits each cost one, and you are briefly invincible after a hit.
 - After a pit you return to the last lantern you lit.
@@ -40,6 +56,17 @@ Menus work with the mouse, touch, or arrow keys and Enter.
 `npm run build` produces a static site in `dist/`. Asset paths are relative, so it works at a domain root or in a sub-folder.
 
 If this folder sits inside a larger repository, set the host's root directory to `shadow-quest`.
+
+### Online world (Cloudflare Workers)
+
+```bash
+npx wrangler login
+npm run deploy:online
+```
+
+This publishes the game and its world together as the Worker `shadow-quest-online` (settings in `server/wrangler.jsonc`). The static hosts below only offer solo play, unless you build with `VITE_REALM_URL` set to the Worker's address and add the site to `ALLOWED_ORIGINS`.
+
+A world only uses the plan while somebody is playing. When a free plan's daily limit is reached, the online world stops until 00:00 UTC; solo play is not affected.
 
 ### Cloudflare Pages
 
@@ -72,10 +99,15 @@ Import the repository. `netlify.toml` and `vercel.json` already contain the sett
 
 ```
 shadow-quest/
-├── index.html
+├── index.html            online game
+├── classic.html          original two levels
+├── server/               Cloudflare Worker and Durable Object for the online world
 ├── public/assets/        favicon, plus a place for your own images or audio
 ├── src/
-│   ├── main.js           entry point
+│   ├── main.js           online game entry point
+│   ├── classic.js        classic game entry point
+│   ├── mmo/              data (classes, items, quests, zones), sim (all rules, used
+│   │                     by solo play and the server), net, client (screen and input)
 │   ├── core/             Game (flow and loop), World (simulation), Physics,
 │   │                     Camera, Input, Audio, Storage
 │   ├── entities/         Player, Enemy, Coin, Platform
@@ -94,7 +126,7 @@ Copy `src/levels/Level2.js`, edit the ASCII map (the legend is in `Level.js`) an
 
 ## Known limitations
 
-- Progress within a run is not saved; only settings and the best score are.
+- Classic levels do not save progress within a run; only settings and the best score are kept.
 - There is no gamepad support.
 - Browsers block sound until the first click, tap or key press, so the menu is silent until then.
 - On iPhones, the ring/silent switch may mute the game.

@@ -192,6 +192,18 @@ export class Audio {
         tone('sawtooth', 340, 90, 0, 0.3, 0.35);
         this.hiss(bus, t, 0.12, 0.25, 500);
         break;
+      case 'swing': this.hiss(bus, t, 0.09, 0.16, 2600); break;
+      case 'cast': tone('triangle', 720, 240, 0, 0.18, 0.28); break;
+      case 'hit':
+        tone('square', 260, 110, 0, 0.09, 0.2);
+        this.hiss(bus, t, 0.05, 0.14, 1200);
+        break;
+      case 'heal': melody(['C5', 'G5'], 0.07, 0.25, 'triangle'); break;
+      case 'level': melody(['C5', 'E5', 'G5', 'C6', 'E6'], 0.08, 0.35); break;
+      case 'slam':
+        tone('sawtooth', 120, 40, 0, 0.4, 0.4);
+        this.hiss(bus, t, 0.3, 0.35, 200);
+        break;
       case 'crumble': this.hiss(bus, t, 0.3, 0.22, 350); break;
       case 'checkpoint': melody(['E5', 'A5', 'C6'], 0.08, 0.25, 'triangle'); break;
       case 'respawn': tone('triangle', 260, 780, 0, 0.25, 0.3); break;

@@ -9,6 +9,7 @@ const SCREENS = `
       ${item('play', 'Play')}
       ${item('settings', 'Settings')}
       ${item('help', 'How to Play')}
+      ${item('world', 'Online game')}
     </ul>
     <p class="best" data-best></p>
   </section>

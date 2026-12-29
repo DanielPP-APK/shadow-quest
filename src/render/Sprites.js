@@ -192,26 +192,32 @@ function lantern(lit) {
   return c;
 }
 
-export function createSprites(theme) {
+/** Every pose of a hooded figure. `colors` replaces parts of the hero's palette. */
+export function heroSprites(colors = {}) {
+  const palette = { ...HERO_COLORS, ...colors };
   const frame = (legs, blink) => {
-    const right = paint(hero(legs, blink), HERO_COLORS);
+    const right = paint(hero(legs, blink), palette);
     const left = mirror(right);
     return { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff') };
   };
-  const slime = (kind) => ({
-    tall: paint(SLIME.tall, SLIME_COLORS[kind]),
-    wide: paint(SLIME.wide, SLIME_COLORS[kind]),
-    flat: paint(SLIME.flat, SLIME_COLORS[kind]),
-  });
+  return {
+    idle: frame('stand'), blink: frame('stand', true),
+    run: [frame('runA'), frame('runB'), frame('runC'), frame('runB')],
+    jump: frame('jump'), fall: frame('fall'),
+  };
+}
+
+export function slimeSprites(colors) {
+  const { tall, wide, flat } = SLIME;
+  return { tall: paint(tall, colors), wide: paint(wide, colors), flat: paint(flat, colors) };
+}
+
+export function createSprites(theme) {
   const coins = COIN.map((rows) => paint(rows, COIN_COLORS));
   return {
-    hero: {
-      idle: frame('stand'), blink: frame('stand', true),
-      run: [frame('runA'), frame('runB'), frame('runC'), frame('runB')],
-      jump: frame('jump'), fall: frame('fall'),
-    },
-    slime: slime('slime'),
-    shade: slime('shade'),
+    hero: heroSprites(),
+    slime: slimeSprites(SLIME_COLORS.slime),
+    shade: slimeSprites(SLIME_COLORS.shade),
     coin: [coins[0], coins[1], coins[2], mirror(coins[1])],
     portal: portalFrames(theme),
     lanternOff: lantern(false),

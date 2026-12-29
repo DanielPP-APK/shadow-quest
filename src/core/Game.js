@@ -106,6 +106,7 @@ export class Game {
       case 'resume': this.resume(); break;
       case 'menu': this.openMainMenu(); break;
       case 'settings': this.menu.show('settings'); break;
+      case 'world': location.href = './index.html'; break;
       case 'help': this.menu.show('help'); break;
       case 'back': this.menu.back(); break;
     }

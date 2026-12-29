@@ -1,5 +1,5 @@
 import { Renderer } from '../../render/Renderer.js';
-import { heroSprites, slimeSprites } from '../../render/Sprites.js';
+import { heroSprites, monsterSprites } from '../../render/Sprites.js';
 import { disc } from '../../render/Pixels.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -21,7 +21,7 @@ export class RpgRenderer extends Renderer {
     for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
     this.monsters = {};
-    for (const [id, m] of Object.entries(MONSTERS)) this.monsters[id] = slimeSprites(m.colors);
+    for (const id of Object.keys(MONSTERS)) this.monsters[id] = monsterSprites(id);
   }
 
   /** view: { map, me, players, mobs, npcMark(id) } */
@@ -129,16 +129,18 @@ export class RpgRenderer extends Renderer {
     if (!this.onScreen(m.x - 20, 40 + 16 * scale)) return;
     const { ctx, camera: cam } = this;
     const set = this.monsters[m.kind];
-    const img = m.flat ? set.flat : Math.floor(this.time * 4 + m.id) % 2 ? set.tall : set.wide;
-    const w = Math.round(16 * scale);
-    const h = Math.round(12 * scale);
+    const img = m.flat ? set.wide : Math.floor(this.time * 4 + m.id) % 2 ? set.tall : set.wide;
+    // Squashed flat when beaten.
+    const w = m.flat ? Math.round(img.width * 1.2) : img.width;
+    const h = m.flat ? Math.max(3, Math.round(img.height * 0.3)) : img.height;
+    const mid = m.x + 6 * scale;
     const shake = m.windup ? Math.round(Math.sin(this.time * 50) * 2) : 0;
-    const x = Math.round(m.x - 2 * scale) - cam.drawX + shake;
-    const y = Math.round(m.y - 2 * scale) - cam.drawY;
+    const x = Math.round(mid - w / 2) - cam.drawX + shake;
+    const y = Math.round(m.y + 10 * scale) - h - cam.drawY;
     if (m.windup) {
       // A clear warning of where the slam will reach.
       ctx.fillStyle = Math.floor(this.time * 10) % 2 ? '#ff5a4a' : '#ffcf3f';
-      ctx.fillRect(Math.round(m.x + 6 * scale) - 92 - cam.drawX, y + h - 1, 184, 2);
+      ctx.fillRect(Math.round(mid) - 92 - cam.drawX, y + h - 1, 184, 2);
     }
     ctx.drawImage(img, x, y, w, h);
     if (m.flash > 0) {
@@ -152,13 +154,14 @@ export class RpgRenderer extends Renderer {
       ctx.fillStyle = '#9be8ff';
       for (let i = 0; i < 4; i++) ctx.fillRect(x + ((i * 7 + 3) % w), y + h - 3 - ((i * 5) % 6), 2, 2);
     }
-    if (def.crown) this.crown(x + w / 2, y + Math.round((img === set.wide ? 3 : 1) * scale));
     if (m.flat) return;
-    const mid = m.x + 6 * scale;
-    if (m.hp < 100 || def.boss) this.bar(mid, m.y - 5, Math.round(12 * Math.min(3, scale)) + 4, m.hp / 100, '#ee4055');
+    const king = m.kind === 'king';
+    if (king) this.crown(Math.round(x + w / 2), y + 3);
+    const top = m.y + 10 * scale - set.tall.height;
+    if (m.hp < 100 || def.boss) this.bar(mid, top - (king ? 15 : 5), Math.round(12 * Math.min(3, scale)) + 4, m.hp / 100, '#ee4055');
     if (def.boss || (this.view.me && Math.abs(m.x - this.view.me.x) < 70)) {
       const gap = this.view.level ? def.level - this.view.level : 0;
-      this.text(`${def.name} ${def.level}`, mid, m.y - 15 - (def.crown ? 14 : 0), gap > 3 ? '#ff7f7f' : gap < -5 ? '#b8bfcc' : '#ffffff');
+      this.text(`${def.name} ${def.level}`, mid, top - (king ? 25 : 15), gap > 3 ? '#ff7f7f' : gap < -5 ? '#b8bfcc' : '#ffffff');
     }
   }
 

@@ -250,7 +250,7 @@ export class MmoGame {
       const m = view.mobs.get(e.m);
       if (!m) return;
       m.flash = 0.1;
-      renderer.label(`${e.d}${e.c ? '!' : ''}`, m.x + m.w / 2 + (Math.random() - 0.5) * 12, m.y - 12, e.c ? '#ffcf3f' : '#ffffff');
+      renderer.label(`${e.d}${e.c ? '!' : ''}`, m.x + m.w / 2 + (Math.random() - 0.5) * 12, m.y - 10, e.c ? '#ffcf3f' : '#ffffff');
       particles.burst(m.x + m.w / 2, m.y + m.h / 2, 5, ['#ffffff', MONSTERS[m.kind].colors.g], { speed: 80, life: 0.35 });
       audio.play('hit');
     } else if (e.k === 'die') {

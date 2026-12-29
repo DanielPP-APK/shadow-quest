@@ -1,4 +1,4 @@
-import { coinImage, heroPortrait } from '../../render/Sprites.js';
+import { coinImage, heroPortrait, townPortrait } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { ITEMS, RARITIES, SHOPS, forClass, isStack, sellPrice } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -47,6 +47,7 @@ export class Ui {
     this.current = null; // full-screen page
     this.open = null; // window beside the game
     this.channel = 'all';
+    this.faces = {};
     try { this.blocked = new Set(JSON.parse(localStorage.getItem(BLOCK_KEY)) ?? []); } catch { this.blocked = new Set(); }
     this.build();
     // A clicked button must not keep the focus, or Space would press it again.
@@ -441,7 +442,7 @@ export class Ui {
     const reward = (q) => h('p', { class: 'note' }, `Reward: ${q.xp} XP, ${q.gold} gold, `, q.items.map(([id, n], i) => [i > 0 && ', ', itemName(forClass(id, c.cls)), n > 1 && ` x${n}`]));
     const shop = SHOPS[npc];
     return [who.name, [npc, c.quests, shop && [c.gold, c.bag, c.level], npc === 'odette' && game.sheet.guild], () => [
-      h('p', {}, who.hello),
+      h('div', { class: 'talker' }, h('img', { class: 'px', alt: '', src: (this.faces[npc] ??= townPortrait(npc).toDataURL()) }), h('p', {}, who.hello)),
       ...ready.map((id) => h('article', {}, h('h3', {}, QUEST[id].name), h('p', {}, 'You did it. Thank you.'), reward(QUEST[id]), button('Finish quest', () => game.send({ t: 'quest', a: 'turn', id }), { class: 'wide gold' }))),
       offer && h('article', {}, h('h3', {}, offer.name), h('p', {}, offer.text), h('p', { class: 'goal' }, goalText(offer, 0)), reward(offer), button('Accept quest', () => game.send({ t: 'quest', a: 'take', id: offer.id }), { class: 'wide gold' })),
       shop && h('h3', {}, 'Buy'),

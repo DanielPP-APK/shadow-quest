@@ -61,13 +61,13 @@ export const ZONES = {
 export const EVENT_ZONES = ['greenwood', 'duskfall', 'emberwood'];
 
 export const NPCS = {
-  rowan: { name: 'Elder Rowan', role: 'Quests', hello: 'Hollowbrook is small, but it stands. For now.', look: 'mage', colors: { h: '#e8e4da', H: '#bdb7aa', j: '#8a8478', r: '#d9d4c7', R: '#9a9488', t: '#6a4a8a', T: '#46305e' } },
-  bram: { name: 'Smith Bram', role: 'Weapons and armor', hello: 'Good steel, fair price.', look: 'warrior', colors: { h: '#4a3a34', H: '#352825', j: '#241b1a', r: '#6b4632', R: '#3c2620', t: '#8a5f3c', T: '#5a3d2b' } },
-  ivy: { name: 'Herbalist Ivy', role: 'Potions', hello: 'Drink it fast. Do not ask what is in it.', look: 'healer', colors: { h: '#d08a4a', H: '#a5652f', j: '#6e4020', r: '#5bb974', R: '#2f7a4a', t: '#e8d9a0', T: '#b5a27a' } },
-  odette: { name: 'Clerk Odette', role: 'Guilds', hello: 'Every guild starts with a name and a fee.', look: 'healer', colors: { h: '#5a3a2e', H: '#432a22', j: '#2e1d19', r: '#e8b84a', R: '#a87a1f', t: '#2a4b77', T: '#1b3352' } },
-  wren: { name: 'Scout Wren', role: 'Quests', hello: 'Keep your voice down.', look: 'mage', colors: { h: '#6f8fd0', H: '#4c68a8', j: '#2f4478', r: '#3a4a82', R: '#232f5a', t: '#4c5796', T: '#2a3670' } },
-  pella: { name: 'Miner Pella', role: 'Quests and gear', hello: 'Mind your head. And your feet. And the walls.', look: 'warrior', colors: { h: '#c8553a', H: '#97392a', j: '#66241e', r: '#e0a04a', R: '#9a6424', t: '#3f7f94', T: '#28566a' } },
-  tor: { name: 'Keeper Tor', role: 'Quests and gear', hello: 'Come in, close the door, keep the snow out.', look: 'mage', colors: { h: '#d8a060', H: '#a87840', j: '#6e4c28', r: '#e8f0f8', R: '#a3b8cc', t: '#8a3f3f', T: '#5e2830' } },
+  rowan: { name: 'Elder Rowan', role: 'Quests', hello: 'Hollowbrook is small, but it stands. For now.', look: 'healer', colors: { r: '#cfcabf', R: '#a39c8e', t: '#6a4590', T: '#47306a', h: '#d4d7e0', H: '#a3a8b8', j: '#6f7486' } },
+  bram: { name: 'Smith Bram', role: 'Weapons and armor', hello: 'Good steel, fair price.', look: 'warrior', colors: { r: '#7a4634', R: '#522c24', t: '#8a5a22', T: '#5f3c18' } },
+  ivy: { name: 'Herbalist Ivy', role: 'Potions', hello: 'Drink it fast. Do not ask what is in it.', look: 'healer', colors: { r: '#3fae68', R: '#25774a', t: '#f0e69a', T: '#c9b76a', h: '#c98a52', H: '#a56a3c', j: '#6e4426' } },
+  odette: { name: 'Clerk Odette', role: 'Guilds', hello: 'Every guild starts with a name and a fee.', look: 'healer', colors: { r: '#e2a838', R: '#a8701f', h: '#f2cc62', H: '#d9a23e', j: '#9a6a26' } },
+  wren: { name: 'Scout Wren', role: 'Quests', hello: 'Keep your voice down.', look: 'mage', colors: { r: '#5a54b8', R: '#3a3684', h: '#7a5a96', H: '#5a4276', j: '#3a2c50' } },
+  pella: { name: 'Miner Pella', role: 'Quests and gear', hello: 'Mind your head. And your feet. And the walls.', look: 'warrior', colors: { r: '#b87a2e', R: '#7d4f1c', h: '#3a3d52', H: '#2a2c40', j: '#1c1d2c' } },
+  tor: { name: 'Keeper Tor', role: 'Quests and gear', hello: 'Come in, close the door, keep the snow out.', look: 'healer', colors: { r: '#e4eef6', R: '#a9bccf', t: '#8e2f35', T: '#5f1f28' } },
 };
 
 const surfaceRow = (level, col) => {

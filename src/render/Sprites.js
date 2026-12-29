@@ -1,28 +1,9 @@
 import { HERO_ART, HERO_COLORS } from './HeroArt.js';
+import { MONSTER_ART } from './MonsterArt.js';
+import { PORTRAITS } from './PortraitArt.js';
 import { disc, makeCanvas } from './Pixels.js';
 
 // Original sprites, written as pixel maps. Each letter is a palette entry.
-const SLIME = {
-  tall: [
-    '................', '.....kkkkkk.....', '....kGGggggk....', '...kGwGgggggk...', '..kGwGggggggdk..',
-    '..kGGgggggggdk..', '..kgekgggekgdk..', '..kgkkgggkkgdk..', '..kggggmmgggdk..', '..kdgggggggddk..',
-    '..kddddddddddk..', '...kkkkkkkkkk...',
-  ],
-  wide: [
-    '................', '................', '................', '....kkkkkkkk....', '..kkGGggggggkk..',
-    '.kGGwGgggggggdk.', '.kGGgggggggggdk.', '.kggekggggekgdk.', '.kggkkggggkkgdk.', '.kdggggmmggggdk.',
-    '.kddddddddddddk.', '..kkkkkkkkkkkk..',
-  ],
-  flat: [
-    ...Array(8).fill('................'),
-    '..kkkkkkkkkkkk..', '.kGgkkggggkkgdk.', 'kddddddddddddddk', '.kkkkkkkkkkkkkk.',
-  ],
-};
-const SLIME_COLORS = {
-  slime: { k: '#16301f', g: '#6fd14b', G: '#b4f070', d: '#3b9a45', w: '#f2ffd8', e: '#ffffff', m: '#1d5a33' },
-  shade: { k: '#160d2b', g: '#8a5be0', G: '#bf94ff', d: '#5a35a6', w: '#f1e4ff', e: '#ffe27a', m: '#2d1761' },
-};
-
 const COIN = [
   ['...kkkk...', '..kyyyyk..', '.kyWWyyok.', 'kyWyyyoyok', 'kyWyyyoyok', 'kyyyyyoyok', 'kyyyyyoyok', '.kyooooyk.', '..koookk..', '...kkkk...'],
   ['...kkkk...', '...kyyk...', '..kyWyok..', '..kWyyok..', '..kWyyok..', '..kyyyok..', '..kyyyok..', '..kyyook..', '...kook...', '...kkkk...'],
@@ -176,17 +157,37 @@ export function heroSprites(kind = 'warrior', colors = {}) {
 /** The large picture of a hero, for menus. */
 export const heroPortrait = (kind) => paint(HERO_ART[kind].portrait, { ...HERO_COLORS, ...HERO_ART[kind].colors });
 
-export function slimeSprites(colors) {
-  const { tall, wide, flat } = SLIME;
-  return { tall: paint(tall, colors), wide: paint(wide, colors), flat: paint(flat, colors) };
+/** A monster standing tall and slightly squashed; it breathes by switching between the two. */
+export function monsterSprites(kind) {
+  const { rows, colors } = MONSTER_ART[kind];
+  const squash = Math.max(1, Math.round(rows.length / 26));
+  // Rows just above the bottom edge hold no part of the face.
+  const cut = rows.length - 2 - squash;
+  const tall = paint(rows, colors);
+  return { tall, wide: paint([...rows.slice(0, cut), ...rows.slice(cut + squash)], colors) };
+}
+
+export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
+
+/** The classic levels draw every slime in a 16 by 12 box. */
+function classicSlime(kind) {
+  const { tall, wide } = monsterSprites(kind);
+  const box = (img, w, h) => {
+    const c = makeCanvas(16, 12);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.floor((16 - w) / 2), 12 - h, w, h);
+    return c;
+  };
+  return { tall: box(tall, tall.width, tall.height), wide: box(wide, wide.width, wide.height), flat: box(wide, 16, 4) };
 }
 
 export function createSprites(theme) {
   const coins = COIN.map((rows) => paint(rows, COIN_COLORS));
   return {
     hero: heroSprites(),
-    slime: slimeSprites(SLIME_COLORS.slime),
-    shade: slimeSprites(SLIME_COLORS.shade),
+    slime: classicSlime('slime'),
+    shade: classicSlime('shade'),
     coin: [coins[0], coins[1], coins[2], mirror(coins[1])],
     portal: portalFrames(theme),
     lanternOff: lantern(false),

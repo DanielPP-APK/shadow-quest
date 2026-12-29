@@ -75,6 +75,8 @@
 .list small { display: block; color: var(--moss); line-height: 1.2; }
 .row { display: flex; gap: 5px; align-items: center; }
 .list .row { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+.talker { display: flex; align-items: center; gap: 14px; }
+.talker img { height: 92px; }
 .note { color: var(--moss); }
 .goal { color: var(--gold); }
 .item.rare { color: #8fc4ff; } .item.epic { color: #d9a5ff; } .item.legendary { color: #ffa64a; }
@@ -119,6 +121,7 @@ summary { cursor: pointer; min-height: 32px; }
   .mmo [data-screen='main'] h1 { font-size: 64px; }
   .mmo [data-screen='main'] .menu button { font-size: 16px; min-height: 36px; }
   .classes img { height: 45px; }
+  .talker img { height: 46px; }
   .skills button { width: 46px; height: 46px; }
 }
 @media (max-width: 640px) {

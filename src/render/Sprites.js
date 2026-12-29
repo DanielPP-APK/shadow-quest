@@ -1,42 +1,7 @@
+import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { disc, makeCanvas } from './Pixels.js';
 
 // Original sprites, written as pixel maps. Each letter is a palette entry.
-const HERO_COLORS = {
-  k: '#1a1423', r: '#d8394c', R: '#97263f', s: '#f3c59b', S: '#cf9470',
-  t: '#3d6d9e', T: '#2a4b77', g: '#f0c04a', b: '#6b4632', o: '#3c2620',
-};
-const HEAD = [
-  '....kkkkkk......',
-  '...krrrrrrk.....',
-  '..krrrrrrrrk....',
-  '..krrrkkkkkk....',
-  '.krrrksssssk....',
-  '.krrRksskskk....',
-  '.kRrRkSskskk....',
-  '.kRRRkSssssk....',
-  '..kRRRkkkkk.....',
-];
-const TORSO = [
-  '..krrrrrrrk.....',
-  '..kkttttttk.....',
-  '.ksTtttttTsk....',
-  '..kkgggggkk.....',
-  '...kTttttk......',
-];
-const LEGS = {
-  stand: ['...kbbkbbk......', '...kbbkbbk......', '...kookoook.....', '....kk.kkk......'],
-  runA: ['...kbbkkbbk.....', '..kbbk..kbbk....', '.kook....kook...', '..kk......kk....'],
-  runB: ['....kbbbk.......', '....kbbbk.......', '....koook.......', '.....kkk........'],
-  runC: ['...kbbkbbk......', '..kbbkkbbk......', '..kookkoook.....', '...kk..kkk......'],
-  jump: ['...kbbkbbbk.....', '..kbbk.kook.....', '..kook..kk......', '...kk...........'],
-  fall: ['..kbbkkbbk......', '.kbbk..kbbk.....', '.kook..kook.....', '..kk....kk......'],
-};
-const hero = (legs, blink) => [
-  ...HEAD.map((row, i) => (blink && i === 5 ? row.replace('kskk', 'sssk') : row)),
-  ...TORSO,
-  ...LEGS[legs],
-];
-
 const SLIME = {
   tall: [
     '................', '.....kkkkkk.....', '....kGGggggk....', '...kGwGgggggk...', '..kGwGggggggdk..',
@@ -192,20 +157,24 @@ function lantern(lit) {
   return c;
 }
 
-/** Every pose of a hooded figure. `colors` replaces parts of the hero's palette. */
-export function heroSprites(colors = {}) {
-  const palette = { ...HERO_COLORS, ...colors };
-  const frame = (legs, blink) => {
-    const right = paint(hero(legs, blink), palette);
+/** Every pose of a hero. `kind` picks the figure, `colors` replaces parts of its palette. */
+export function heroSprites(kind = 'warrior', colors = {}) {
+  const art = HERO_ART[kind];
+  const palette = { ...HERO_COLORS, ...art.colors, ...colors };
+  const frame = (pose) => {
+    const right = paint(art.frames[pose], palette);
     const left = mirror(right);
     return { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff') };
   };
   return {
-    idle: frame('stand'), blink: frame('stand', true),
-    run: [frame('runA'), frame('runB'), frame('runC'), frame('runB')],
+    idle: frame('stand'), blink: frame('blink'),
+    run: [frame('run1'), frame('run2'), frame('run3'), frame('run4')],
     jump: frame('jump'), fall: frame('fall'),
   };
 }
+
+/** The large picture of a hero, for menus. */
+export const heroPortrait = (kind) => paint(HERO_ART[kind].portrait, { ...HERO_COLORS, ...HERO_ART[kind].colors });
 
 export function slimeSprites(colors) {
   const { tall, wide, flat } = SLIME;

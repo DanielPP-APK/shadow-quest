@@ -18,8 +18,8 @@ export class RpgRenderer extends Renderer {
     this.effects = [];
     this.labels = [];
     this.heroes = {};
-    for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(cls.colors);
-    for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.colors);
+    for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
+    for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
     this.monsters = {};
     for (const [id, m] of Object.entries(MONSTERS)) this.monsters[id] = slimeSprites(m.colors);
   }
@@ -118,9 +118,9 @@ export class RpgRenderer extends Renderer {
     const set = this.heroes[n.id];
     const frame = (this.time + n.x) % 3.4 < 0.14 ? set.blink : set.idle;
     const right = !this.view.me || this.view.me.x > n.x;
-    ctx.drawImage(right ? frame.right : frame.left, Math.round(n.x) - 3 - cam.drawX, n.y - 18 - cam.drawY);
-    this.text(NPCS[n.id].name, n.x + 4, n.y - 37, '#a4e05c');
-    if (mark) this.text(mark, n.x + 4, n.y - 47 + Math.round(Math.sin(this.time * 5)), '#ffd84a');
+    ctx.drawImage(right ? frame.right : frame.left, Math.round(n.x) - 4 - cam.drawX, n.y - 23 - cam.drawY);
+    this.text(NPCS[n.id].name, n.x + 4, n.y - 42, '#a4e05c');
+    if (mark) this.text(mark, n.x + 4, n.y - 52 + Math.round(Math.sin(this.time * 5)), '#ffd84a');
   }
 
   drawMob(m) {
@@ -188,9 +188,9 @@ export class RpgRenderer extends Renderer {
       this.ctx.fillStyle = '#8b93a0';
       this.ctx.fillRect(Math.round(x) - 4 - this.camera.drawX, Math.round(p.y) + 6 - this.camera.drawY, 8, 10);
     }
-    if (!mine) this.bar(x, p.y - 6, 18, p.hp / 100, '#6fd14b');
-    this.text(p.id, x, p.y - (mine ? 12 : 16), mine ? '#ffd84a' : this.view.party?.has(p.id) ? '#8fc4ff' : '#ffffff');
-    if (p.guild) this.text(`<${p.guild}>`, x, p.y - (mine ? 20 : 24), '#a9c7a0');
+    if (!mine) this.bar(x, p.y - 11, 18, p.hp / 100, '#6fd14b');
+    this.text(p.id, x, p.y - (mine ? 17 : 21), mine ? '#ffd84a' : this.view.party?.has(p.id) ? '#8fc4ff' : '#ffffff');
+    if (p.guild) this.text(`<${p.guild}>`, x, p.y - (mine ? 25 : 29), '#a9c7a0');
   }
 
   drawWeapon(p) {
@@ -198,7 +198,7 @@ export class RpgRenderer extends Renderer {
     const style = WEAPON[CLASSES[p.cls].weapon];
     const sword = CLASSES[p.cls].weapon === 'sword';
     const x = Math.round(p.x + 4.5 + p.facing * 5) - cam.drawX;
-    const y = Math.round(p.y + 11) - cam.drawY;
+    const y = Math.round(p.y + 9) - cam.drawY;
     // Held upright at rest, swept forward and down in a swing.
     const t = p.swing > 0 ? 1 - p.swing / 0.22 : -1;
     const angle = t < 0 ? -1.15 : -1.9 + t * 2.6;
@@ -215,14 +215,14 @@ export class RpgRenderer extends Renderer {
   /** The scarf follows the class colour. */
   drawScarf(p, x, y) {
     const { ctx } = this;
-    const neckX = x + (p.facing > 0 ? 3 : 12);
+    const neckX = x + (p.facing > 0 ? 4 : 12);
     const wind = Math.min(1, Math.abs(p.vx) / 110);
     const rise = Math.max(-1, Math.min(1, p.vy / 260));
     for (let i = 0; i < 7; i++) {
       const sag = (1 - wind) * i * 0.9 - rise * i * 0.8;
       const wave = Math.sin(this.time * 11 - i * 0.9) * (0.4 + wind) * i * 0.22;
       ctx.fillStyle = i > 4 ? this.scarf.R : this.scarf.r;
-      ctx.fillRect(neckX - p.facing * Math.round(i * (0.45 + wind * 0.75)), y + 9 + Math.round(sag + wave), 2, 2);
+      ctx.fillRect(neckX - p.facing * Math.round(i * (0.45 + wind * 0.75)), y + 13 + Math.round(sag + wave), 2, 2);
     }
   }
 

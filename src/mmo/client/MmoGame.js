@@ -263,7 +263,7 @@ export class MmoGame {
     } else if (e.k === 'hurt') {
       const p = this.who(e.n);
       if (!p) return;
-      renderer.label(`-${e.d}`, p.x + 4, p.y - 14, '#ff7f7f');
+      renderer.label(`-${e.d}`, p.x + 4, p.y - 19, '#ff7f7f');
       particles.burst(p.x + 4, p.y + 8, 10, ['#ee4055', '#ffffff'], { speed: 90 });
       if (p !== me || me.dead) return;
       audio.play('hurt');
@@ -277,13 +277,13 @@ export class MmoGame {
     } else if (e.k === 'heal') {
       const p = this.who(e.n);
       if (!p) return;
-      renderer.label(`+${e.d}`, p.x + 4, p.y - 14, e.mp ? '#8fc4ff' : '#8ff0a8');
+      renderer.label(`+${e.d}`, p.x + 4, p.y - 19, e.mp ? '#8fc4ff' : '#8ff0a8');
       particles.burst(p.x + 4, p.y + 10, 10, e.mp ? ['#8fc4ff', '#ffffff'] : ['#8ff0a8', '#ffffff'], { speed: 40, gravity: -60, life: 0.7 });
       if (p === me) audio.play('heal');
     } else if (e.k === 'level') {
       const p = this.who(e.n);
       if (!p) return;
-      renderer.label('Level up!', p.x + 4, p.y - 26, '#ffcf3f', 1.8);
+      renderer.label('Level up!', p.x + 4, p.y - 32, '#ffcf3f', 1.8);
       renderer.effect({ kind: 'ring', x: p.x + 4, y: p.y + 8, r: 50, color: '#ffcf3f', life: 0.7 });
       particles.burst(p.x + 4, p.y + 8, 40, ['#ffcf3f', '#fff6b8', '#ffffff'], { speed: 110, gravity: -40, life: 1 });
       if (p === me) audio.play('level');

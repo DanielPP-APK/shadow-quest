@@ -186,8 +186,9 @@ export class Renderer {
     if (!hurtFlash && p.invincible > 0 && p.state === 'alive' && Math.floor(this.time * 16) % 2) return;
 
     const bob = p.runTime > 0 && Math.floor(p.runTime * 11) % 2 ? -1 : 0;
-    const x = Math.round(p.x) - cam.drawX - (p.facing > 0 ? 2 : 5);
-    const y = Math.round(p.y) - cam.drawY - 2 + bob;
+    // The art is 18 by 23 around a body of 9 by 16: feet on the ground, room for the hood above.
+    const x = Math.round(p.x) - cam.drawX - (p.facing > 0 ? 4 : 5);
+    const y = Math.round(p.y) - cam.drawY - 7 + bob;
     if (p.state === 'exiting') ctx.globalAlpha = Math.max(0, Math.min(1, p.timer / 0.6));
     this.drawScarf(p, x, y);
     const right = p.facing > 0;
@@ -198,7 +199,7 @@ export class Renderer {
   /** Two loose scarf tails that stream behind the hero. */
   drawScarf(p, x, y) {
     const { ctx } = this;
-    const neckX = x + (p.facing > 0 ? 3 : 12);
+    const neckX = x + (p.facing > 0 ? 4 : 12);
     const wind = Math.min(1, Math.abs(p.vx) / 110);
     const rise = Math.max(-1, Math.min(1, p.vy / 260));
     for (let i = 0; i < 7; i++) {
@@ -206,7 +207,7 @@ export class Renderer {
       const wave = Math.sin(this.time * 11 - i * 0.9) * (0.4 + wind) * i * 0.22;
       const sx = neckX - p.facing * Math.round(i * (0.45 + wind * 0.75));
       ctx.fillStyle = i > 4 ? '#97263f' : '#d8394c';
-      ctx.fillRect(sx, y + 9 + Math.round(sag + wave), 2, 2);
+      ctx.fillRect(sx, y + 13 + Math.round(sag + wave), 2, 2);
     }
   }
 

@@ -2,7 +2,7 @@
 
 A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through seven areas and face the Slime King and the Shadow Emperor, alone or with other players. The original two-level platformer is still here under "Classic levels".
 
-Built with HTML5 Canvas, plain JavaScript and Vite, without a game engine. Solo play needs no server and saves in the browser. The online world is a small Cloudflare Worker with one Durable Object. All art and audio is original and generated in code; the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
+Built with HTML5 Canvas, plain JavaScript and Vite, without a game engine. Solo play needs no server and saves in the browser. The online world is a small Cloudflare Worker with one Durable Object. All art and audio is drawn in code, with the heroes traced from the project's own character sheet (`src/render/HeroArt.js`); the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
 
 ## Run it locally
 

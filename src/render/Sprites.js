@@ -1,4 +1,5 @@
 import { HERO_ART, HERO_COLORS } from './HeroArt.js';
+import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
 import { PORTRAITS } from './PortraitArt.js';
 import { disc, makeCanvas } from './Pixels.js';
@@ -166,6 +167,19 @@ export function monsterSprites(kind) {
   const tall = paint(rows, colors);
   return { tall, wide: paint([...rows.slice(0, cut), ...rows.slice(cut + squash)], colors) };
 }
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+/** Pictures for the bag and shops: 40 by 40 for weapons, 20 by 20 for the rest. */
+function packed([colors, rows], size) {
+  const width = size ?? Math.max(...rows.split('/').map((r) => r.length));
+  return paint(rows.split('/').map((r) => r.padEnd(width, '.')), Object.fromEntries(colors.split(' ').map((c, i) => [LETTERS[i], `#${c}`])));
+}
+
+const itemUrls = {};
+export const itemPicture = (id) => (itemUrls[id] ??= packed(ITEM_ART[id], id.includes('_w') ? 40 : 20).toDataURL());
+
+/** A weapon in the hand; x and y are the pixel that is gripped. */
+export const heldWeapon = (id) => ({ img: packed(HELD_ART[id]), x: HELD_ART[id][2], y: HELD_ART[id][3] });
 
 export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
 

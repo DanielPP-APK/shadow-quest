@@ -11,8 +11,6 @@ const ART = {
   frost: ['....c.....', '.c..c..c..', '..c.c.c...', '...cwc....', 'ccccwcccc.', '...cwc....', '..c.c.c...', '.c..c..c..', '....c.....', '..........'],
   meteor: ['........oo', '......ooo.', '....oogo..', '...oggo...', '..rrrgo...', '.rnnnro...', 'rnndnnr...', 'rnnnnnr...', 'rndnnr....', '.rrrr.....'],
   heal: ['...eeee...', '...ewwe...', '...ewwe...', 'eeeewweeee', 'ewwwwwwwwe', 'ewwwwwwwwe', 'eeeewweeee', '...ewwe...', '...ewwe...', '...eeee...'],
-  hp: ['....nn....', '...snns...', '....ss....', '....ss....', '...s..s...', '..srrrrs..', '.srrwrrrs.', '.srwrrrrs.', '.srrrrrrs.', '..ssssss..'],
-  mp: ['....nn....', '...snns...', '....ss....', '....ss....', '...s..s...', '..sbbbbs..', '.sbbwbbbs.', '.sbwbbbbs.', '.sbbbbbbs.', '..ssssss..'],
 };
 const urls = {};
 export function iconImage(name) {

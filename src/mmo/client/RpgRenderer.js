@@ -1,15 +1,10 @@
 import { Renderer } from '../../render/Renderer.js';
-import { heroSprites, monsterSprites } from '../../render/Sprites.js';
+import { heldWeapon, heroSprites, monsterSprites } from '../../render/Sprites.js';
 import { disc } from '../../render/Pixels.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
 import { pixelText } from './PixelText.js';
-
-const WEAPON = {
-  sword: { blade: '#e8eef7', edge: '#9aa6ba', grip: '#f0c04a' },
-  staff: { blade: '#8a5f3c', edge: '#6a4329', grip: '#bf94ff' },
-};
 
 /** Draws the online world on top of the classic renderer's tiles, sky and light effects. */
 export class RpgRenderer extends Renderer {
@@ -20,6 +15,7 @@ export class RpgRenderer extends Renderer {
     this.heroes = {};
     for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
+    this.held = {};
     this.monsters = {};
     for (const id of Object.keys(MONSTERS)) this.monsters[id] = monsterSprites(id);
   }
@@ -197,22 +193,16 @@ export class RpgRenderer extends Renderer {
   }
 
   drawWeapon(p) {
+    if (!p.weapon) return;
     const { ctx, camera: cam } = this;
-    const style = WEAPON[CLASSES[p.cls].weapon];
-    const sword = CLASSES[p.cls].weapon === 'sword';
-    const x = Math.round(p.x + 4.5 + p.facing * 5) - cam.drawX;
-    const y = Math.round(p.y + 9) - cam.drawY;
+    const { img, x, y } = (this.held[p.weapon] ??= heldWeapon(p.weapon));
+    ctx.save();
+    ctx.translate(Math.round(p.x + 4.5 + p.facing * 5) - cam.drawX, Math.round(p.y + 9) - cam.drawY);
+    ctx.scale(p.facing, 1);
     // Held upright at rest, swept forward and down in a swing.
-    const t = p.swing > 0 ? 1 - p.swing / 0.22 : -1;
-    const angle = t < 0 ? -1.15 : -1.9 + t * 2.6;
-    const length = sword ? 12 : 14;
-    for (let i = sword ? 0 : -5; i < length; i++) {
-      const px = x + Math.round(Math.cos(angle) * i * p.facing);
-      const py = y + Math.round(Math.sin(angle) * i);
-      ctx.fillStyle = i < 2 && sword ? style.grip : i % 3 ? style.blade : style.edge;
-      ctx.fillRect(px, py, 2, 2);
-    }
-    if (!sword) disc(ctx, x + Math.round(Math.cos(angle) * 15 * p.facing), y + Math.round(Math.sin(angle) * 15), 2, CLASSES[p.cls].skills[0].color);
+    if (p.swing > 0) ctx.rotate(-0.75 + (1 - p.swing / 0.22) * 2.6);
+    ctx.drawImage(img, -x, -y);
+    ctx.restore();
   }
 
   /** The scarf follows the class colour. */

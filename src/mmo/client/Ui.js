@@ -1,4 +1,4 @@
-import { coinImage, heroPortrait, townPortrait } from '../../render/Sprites.js';
+import { coinImage, heroPortrait, itemPicture, townPortrait } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { ITEMS, RARITIES, SHOPS, forClass, isStack, sellPrice } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -151,11 +151,11 @@ export class Ui {
     this.skillKey = key;
     const make = (id, icon, label, hint, onclick, locked, badge) => {
       const shade = h('i', { class: 'shade' });
-      const el = button([h('img', { class: 'px', alt: '', src: iconImage(icon) }), shade, h('kbd', {}, hint), badge !== undefined && h('small', {}, String(badge))], onclick, { title: label, 'aria-label': label, class: locked ? 'locked' : '' });
+      const el = button([h('img', { class: 'px', alt: '', src: ITEMS[icon] ? itemPicture(icon) : iconImage(icon) }), shade, h('kbd', {}, hint), badge !== undefined && h('small', {}, String(badge))], onclick, { title: label, 'aria-label': label, class: locked ? 'locked' : '' });
       return { id, el, shade };
     };
     this.slots = CLASSES[c.cls].skills.map((s, i) => make(s.id, s.icon, c.level < s.level ? `${s.name}, unlocks at level ${s.level}` : `${s.name}${s.mp ? `, ${s.mp} mana` : ''}`, String(i + 1), () => this.game.useSkill(i), c.level < s.level));
-    this.slots.push(make('potion', 'hp', 'Health potion', 'R', () => this.game.drink('hp'), false, count('hp')), make('potion', 'mp', 'Mana potion', 'F', () => this.game.drink('mp'), false, count('mp')));
+    this.slots.push(make('potion', 'hp1', 'Health potion', 'R', () => this.game.drink('hp'), false, count('hp')), make('potion', 'mp1', 'Mana potion', 'F', () => this.game.drink('mp'), false, count('mp')));
     this.skillBox.replaceChildren(...this.slots.map((s) => s.el));
   }
 
@@ -337,13 +337,20 @@ export class Ui {
     return h('li', {}, h('div', {}, left, note && h('small', {}, note)), h('div', { class: 'row' }, actions));
   }
 
+  /** A row with the item's picture. */
+  itemRow(id, n, note, ...actions) {
+    const row = this.row([itemName(id), n > 1 && ` x${n}`], note, ...actions);
+    row.prepend(h('img', { class: 'px pic', alt: '', src: itemPicture(id) }));
+    return row;
+  }
+
   bagWindow() {
     const { game } = this;
     const { c } = game.sheet;
     const trading = Boolean(game.trade);
     return ['Bag', [c.bag, c.level, trading], () => [
       h('p', { class: 'note' }, `${c.bag.length} of ${BAG_SIZE} places used. Any shopkeeper buys what you do not need.`),
-      h('ul', { class: 'list' }, c.bag.map(({ id, n }) => this.row([itemName(id), n > 1 && ` x${n}`], itemStats(id),
+      h('ul', { class: 'list' }, c.bag.map(({ id, n }) => this.itemRow(id, n, itemStats(id),
         !trading && ITEMS[id].slot === 'use' && button('Use', () => game.send({ t: 'use', id }), { class: 'small' }),
         !trading && canEquip(c, id) && button('Equip', () => game.send({ t: 'equip', id }), { class: 'small' })))),
     ]];
@@ -357,7 +364,7 @@ export class Ui {
       h('dl', { class: 'tally' }, [['Health', st.hp], ['Mana', st.mp], ['Attack', st.atk], ['Defense', st.def]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
       h('h3', {}, 'Gear'),
       h('ul', { class: 'list' }, ['weapon', 'armor', 'charm'].map((slot) => (c.gear[slot]
-        ? this.row(itemName(c.gear[slot]), itemStats(c.gear[slot]), button('Remove', () => game.send({ t: 'unequip', slot }), { class: 'small' }))
+        ? this.itemRow(c.gear[slot], 1, itemStats(c.gear[slot]), button('Remove', () => game.send({ t: 'unequip', slot }), { class: 'small' }))
         : this.row(`No ${slot}`, null)))),
       h('h3', {}, 'Skills'),
       h('ul', { class: 'list' }, CLASSES[c.cls].skills.map((s) => this.row(s.name, c.level < s.level ? `Unlocks at level ${s.level}` : `${s.mp} mana, ${s.cd} s`))),
@@ -449,10 +456,10 @@ export class Ui {
       shop && h('ul', { class: 'list' }, shop.map((raw) => {
         const id = forClass(raw, c.cls);
         const buy = (n) => button(n > 1 ? `${n} for ${ITEMS[id].price * n}` : `${ITEMS[id].price} gold`, () => game.send({ t: 'buy', shop: npc, id, n }), { class: `small${c.gold < ITEMS[id].price * n ? ' poor' : ''}`, 'aria-label': `Buy ${n} ${ITEMS[id].name}` });
-        return this.row(itemName(id), itemStats(id), buy(1), isStack(id) && buy(5));
+        return this.itemRow(id, 1, itemStats(id), buy(1), isStack(id) && buy(5));
       })),
       shop && c.bag.length > 0 && h('h3', {}, 'Sell'),
-      shop && h('ul', { class: 'list' }, c.bag.map(({ id, n }) => this.row([itemName(id), n > 1 && ` x${n}`], itemStats(id),
+      shop && h('ul', { class: 'list' }, c.bag.map(({ id, n }) => this.itemRow(id, n, itemStats(id),
         button(`${sellPrice(id)} gold`, () => game.send({ t: 'sell', id, n: 1 }), { class: 'small', 'aria-label': `Sell ${ITEMS[id].name}` }),
         n > 1 && button(`All for ${sellPrice(id) * n}`, () => game.send({ t: 'sell', id, n }), { class: 'small' })))),
       npc === 'odette' && this.guildForm(),
@@ -490,12 +497,12 @@ export class Ui {
     this.tradeBox.replaceChildren(
       h('header', {}, h('h2', {}, `Trade with ${other.name}`), button('Cancel', () => game.send({ t: 'trade', a: 'cancel' }), { class: 'small' })),
       h('div', { class: 'sides' },
-        h('div', { class: mine.ok ? 'agreed' : '' }, h('h3', {}, 'You give'), h('ul', { class: 'list' }, mine.items.map(({ id, n }) => this.row([itemName(id), ` x${n}`], null, button('Take back', () => change(id, -1), { class: 'small' })))),
+        h('div', { class: mine.ok ? 'agreed' : '' }, h('h3', {}, 'You give'), h('ul', { class: 'list' }, mine.items.map(({ id, n }) => this.itemRow(id, n, null, button('Take back', () => change(id, -1), { class: 'small' })))),
           h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); setGold(); } }, gold, h('button', { type: 'submit', class: 'small' }, 'Set gold'))),
-        h('div', { class: other.ok ? 'agreed' : '' }, h('h3', {}, 'You get'), h('ul', { class: 'list' }, other.items.map(({ id, n }) => this.row([itemName(id), ` x${n}`], itemStats(id)))), h('p', { class: 'goal' }, `${other.gold} gold`), other.ok && h('p', {}, `${other.name} agrees.`))),
+        h('div', { class: other.ok ? 'agreed' : '' }, h('h3', {}, 'You get'), h('ul', { class: 'list' }, other.items.map(({ id, n }) => this.itemRow(id, n, itemStats(id)))), h('p', { class: 'goal' }, `${other.gold} gold`), other.ok && h('p', {}, `${other.name} agrees.`))),
       button(mine.ok ? 'Waiting for them' : 'Agree to this trade', () => game.send({ t: 'trade', a: 'ok', rev }), { class: 'wide gold' }),
       h('h3', {}, 'Your bag'),
-      h('ul', { class: 'list' }, [...left].filter(([, n]) => n > 0).map(([id, n]) => this.row([itemName(id), n > 1 && ` x${n}`], itemStats(id), button('Offer', () => change(id, 1), { class: 'small' })))),
+      h('ul', { class: 'list' }, [...left].filter(([, n]) => n > 0).map(([id, n]) => this.itemRow(id, n, itemStats(id), button('Offer', () => change(id, 1), { class: 'small' })))),
     );
   }
 

@@ -542,7 +542,7 @@ export class Realm {
     }
     const snap = {
       t: 'snap',
-      p: players.map((p) => [p.id, Math.round(p.x), Math.round(p.y), p.f, p.a, Math.ceil((p.c.hp / p.stats.hp) * 100), p.c.cls, p.c.level, p.dead ? 1 : 0, p.guild ?? '']),
+      p: players.map((p) => [p.id, Math.round(p.x), Math.round(p.y), p.f, p.a, Math.ceil((p.c.hp / p.stats.hp) * 100), p.c.cls, p.c.level, p.dead ? 1 : 0, p.guild ?? '', p.c.gear.weapon ?? '']),
       m: [...z.mobs.values()].filter((m) => m.alive).map((m) => [m.id, m.kind, Math.round(m.x), Math.round(m.y), m.dir, Math.ceil((m.hp / m.def.hp) * 100), m.windup > 0 ? 1 : 0, m.slow > 0 ? 1 : 0]),
     };
     if (z.fx.length) snap.e = z.fx;

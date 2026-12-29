@@ -1,5 +1,5 @@
 import { Renderer } from '../../render/Renderer.js';
-import { gearSprites, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
+import { gearSprites, hatRise, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -185,9 +185,10 @@ export class RpgRenderer extends Renderer {
       this.ctx.fillStyle = '#8b93a0';
       this.ctx.fillRect(Math.round(x) - 4 - this.camera.drawX, Math.round(p.y) + 6 - this.camera.drawY, 8, 10);
     }
-    if (!mine) this.bar(x, p.y - 11, 18, p.hp / 100, '#6fd14b');
-    this.text(p.id, x, p.y - (mine ? 17 : 21), mine ? '#ffd84a' : this.view.party?.has(p.id) ? '#8fc4ff' : '#ffffff');
-    if (p.guild) this.text(`<${p.guild}>`, x, p.y - (mine ? 25 : 29), '#a9c7a0');
+    const y = p.y - (p.dead ? 0 : hatRise(p.armor));
+    if (!mine) this.bar(x, y - 11, 18, p.hp / 100, '#6fd14b');
+    this.text(p.id, x, y - (mine ? 17 : 21), mine ? '#ffd84a' : this.view.party?.has(p.id) ? '#8fc4ff' : '#ffffff');
+    if (p.guild) this.text(`<${p.guild}>`, x, y - (mine ? 25 : 29), '#a9c7a0');
   }
 
   /** The hero's pictures in the armor and with the weapon they use, at the current step of a swing. */

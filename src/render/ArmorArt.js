@@ -1,5 +1,5 @@
 // How each armor looks when worn. `cloth` replaces parts of the hero's palette (t T tunic, g G belt, b o trousers
-// and boots); the hood keeps the class colour. Marks are [x, y, colour] in the hero's 18 by 23 art.
+// and boots); the hood gives way to a hat (HatArt.js), the scarf keeps the class colour. Marks are [x, y, colour] in the hero's 18 by 23 art.
 const K = '#1a1423';
 const pads = (hi, mid, low, trim) => ({
   back: [[4, 12, hi], [5, 12, mid], [6, 12, low], [3, 13, hi], [4, 13, mid], [5, 13, mid], [6, 13, low], [2, 13, K], [3, 12, K], ...(trim ? [[4, 14, trim], [5, 14, trim]] : [])],

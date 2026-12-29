@@ -1,4 +1,5 @@
 import { ARMOR_ART } from './ArmorArt.js';
+import { HAT_ART } from './HatArt.js';
 import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
@@ -189,7 +190,7 @@ export const SWING_STEPS = 5;
 /** One pose in armor, without its front arm when `cutArm` is set. Palette letters y and Y are the gloves. */
 function dressed(kind, pose, armor, palette, cutArm) {
   const rows = HERO_ART[kind].frames[pose].map((row, y) => {
-    if (y < 11) return row;
+    if (y < 11) return armor.cloth ? bareHead(row, y) : row;
     // Hands sit below the chin, except the raised ones of a fall.
     let line = y > 12 || (pose === 'fall' && y > 10) ? row.replaceAll('s', 'y').replaceAll('S', 'Y') : row;
     if (cutArm && y < 17) {
@@ -203,6 +204,24 @@ function dressed(kind, pose, armor, palette, cutArm) {
   mark(image, armor.pads?.back);
   return image;
 }
+
+/** The hood taken off: its shape becomes hair, a little narrower at the back. */
+function bareHead(row, y) {
+  const back = y < 3 ? 0 : y < 9 ? 3 : 4;
+  let line = row.replace(/([rR]+)(k+)/, (_, hood, edge) => hood + (y === 3 ? edge.replaceAll('k', 'j') : `j${edge.slice(1)}`));
+  line = line.replaceAll('r', 'h').replaceAll('R', 'H');
+  return back ? `${'.'.repeat(back)}k${line.slice(back + 1)}` : line;
+}
+
+/** Draws the hat of an armor; the band or plume takes the class colour. */
+function putHat(image, id, palette, dx, dy) {
+  const hat = HAT_ART[id];
+  if (!hat) return;
+  image.getContext('2d').drawImage(paint(hat.rows.map((r) => r.padEnd(18, '.')), { k: palette.k, c: palette.r, C: palette.R, ...hat.colors }), dx, dy + hat.top);
+}
+
+/** How far a hat stands out above the usual head, so names can move up. */
+export const hatRise = (id) => Math.max(0, -(HAT_ART[id]?.top ?? 0) - 1);
 
 function mark(image, marks = [], dx = 0, dy = 0) {
   const ctx = image.getContext('2d');
@@ -226,6 +245,7 @@ function armedFrame(kind, weapon, armorId, pose, step) {
     mark(image, armor.pads?.front);
     const padded = makeCanvas(23 + ARMED_PAD * 2, 23 + ARMED_PAD * 2);
     padded.getContext('2d').drawImage(image, ARMED_PAD, ARMED_PAD);
+    putHat(padded, armorId, palette, ARMED_PAD, ARMED_PAD);
     return padded;
   }
   const [colors, ...held] = HELD_ART[weapon];
@@ -254,6 +274,7 @@ function armedFrame(kind, weapon, armorId, pose, step) {
   for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
   ctx.drawImage(packed([colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
   ctx.drawImage(dressed(kind, pose, armor, palette, true), ARMED_PAD, ARMED_PAD);
+  putHat(image, armorId, palette, ARMED_PAD, ARMED_PAD);
   for (const [x, y, color] of cells) dot(x, y, color);
   mark(image, armor.pads?.front, ARMED_PAD, ARMED_PAD);
   return image;

@@ -1,5 +1,5 @@
 import { Renderer } from '../../render/Renderer.js';
-import { armedSprites, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
+import { gearSprites, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -14,7 +14,7 @@ export class RpgRenderer extends Renderer {
     this.heroes = {};
     for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
-    this.armed = {};
+    this.geared = {};
     this.monsters = {};
     for (const id of Object.keys(MONSTERS)) this.monsters[id] = monsterSprites(id);
   }
@@ -190,12 +190,12 @@ export class RpgRenderer extends Renderer {
     if (p.guild) this.text(`<${p.guild}>`, x, p.y - (mine ? 25 : 29), '#a9c7a0');
   }
 
-  /** The hero's pictures with the weapon they carry, at the current step of a swing. */
+  /** The hero's pictures in the armor and with the weapon they use, at the current step of a swing. */
   lookOf(p) {
-    if (!p.weapon) return this.heroes[p.cls];
-    const step = p.swing > 0 ? 1 + Math.min(SWING_STEPS - 1, Math.max(0, Math.floor((1 - p.swing / 0.22) * SWING_STEPS))) : 0;
-    const key = `${p.cls} ${p.weapon} ${step}`;
-    return (this.armed[key] ??= armedSprites(p.cls, p.weapon, step));
+    if (!p.weapon && !p.armor) return this.heroes[p.cls];
+    const step = p.weapon && p.swing > 0 ? 1 + Math.min(SWING_STEPS - 1, Math.max(0, Math.floor((1 - p.swing / 0.22) * SWING_STEPS))) : 0;
+    const key = `${p.cls} ${p.weapon} ${p.armor} ${step}`;
+    return (this.geared[key] ??= gearSprites(p.cls, p.weapon, p.armor, step));
   }
 
   /** The scarf follows the class colour. */

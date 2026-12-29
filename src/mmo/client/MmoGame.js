@@ -137,7 +137,7 @@ export class MmoGame {
         const first = !this.sheet;
         this.sheet = msg;
         const { me } = this.view;
-        if (me) Object.assign(me, { id: msg.c.name, cls: msg.c.cls, level: msg.c.level, guild: msg.guild, weapon: msg.c.gear.weapon });
+        if (me) Object.assign(me, { id: msg.c.name, cls: msg.c.cls, level: msg.c.level, guild: msg.guild, weapon: msg.c.gear.weapon, armor: msg.c.gear.armor });
         this.view.level = msg.c.level;
         this.ui.sheet(first);
         return;
@@ -176,7 +176,7 @@ export class MmoGame {
     const map = getZone(msg.id);
     const me = new Player(msg.x, msg.y);
     const c = this.sheet?.c;
-    Object.assign(me, { id: c?.name ?? '', cls: c?.cls ?? 'warrior', level: c?.level ?? 1, guild: this.sheet?.guild, weapon: c?.gear.weapon, swing: 0, dead: false, seq: msg.seq, hp: 100 });
+    Object.assign(me, { id: c?.name ?? '', cls: c?.cls ?? 'warrior', level: c?.level ?? 1, guild: this.sheet?.guild, weapon: c?.gear.weapon, armor: c?.gear.armor, swing: 0, dead: false, seq: msg.seq, hp: 100 });
     this.view = { map, me, players: new Map(), mobs: new Map(), level: me.level, party: new Set(this.party.map((m) => m.name)), npcMark: (id) => this.npcMark(id) };
     this.world = { level: map.level, platforms: [], emit: (type, x, y) => this.moved(type, x, y) };
     this.renderer.setView(this.view);
@@ -192,9 +192,9 @@ export class MmoGame {
 
   moveTo({ x, y, seq }) {
     const { me } = this.view;
-    const { id, cls, level, guild, weapon, invincible } = me;
+    const { id, cls, level, guild, weapon, armor, invincible } = me;
     me.place(x, y);
-    Object.assign(me, { id, cls, level, guild, weapon, invincible, seq, falling: false });
+    Object.assign(me, { id, cls, level, guild, weapon, armor, invincible, seq, falling: false });
     this.camera.snapTo(me, this.view.map.level);
   }
 
@@ -202,7 +202,7 @@ export class MmoGame {
     const { view } = this;
     if (!view.me?.id) return; // the character sheet has not arrived yet
     const seen = new Set();
-    for (const [id, x, y, f, a, hp, cls, level, dead, guild, weapon] of msg.p) {
+    for (const [id, x, y, f, a, hp, cls, level, dead, guild, weapon, armor] of msg.p) {
       if (id === view.me.id) { view.me.hp = hp; continue; }
       if (this.ui.blocked.has(id)) continue;
       seen.add(id);
@@ -211,7 +211,7 @@ export class MmoGame {
         p = { id, x, y, vx: 0, vy: 0, w: 9, h: 16, runTime: 0, stun: 0, invincible: 0, state: 'alive', swing: 0 };
         view.players.set(id, p);
       }
-      Object.assign(p, { tx: x, ty: y, facing: f, grounded: a !== 2, running: a === 1, hp, cls, level, dead: dead === 1, guild, weapon });
+      Object.assign(p, { tx: x, ty: y, facing: f, grounded: a !== 2, running: a === 1, hp, cls, level, dead: dead === 1, guild, weapon, armor });
     }
     for (const id of view.players.keys()) if (!seen.has(id)) view.players.delete(id);
 

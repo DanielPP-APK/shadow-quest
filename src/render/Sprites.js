@@ -1,3 +1,4 @@
+import { ARMOR_ART } from './ArmorArt.js';
 import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
@@ -185,10 +186,48 @@ const HAND_SHIFT = { run1: [-1, 0], run3: [1, 0], jump: [0, -2], fall: [0, -3] }
 const ARMED_PAD = 24;
 export const SWING_STEPS = 5;
 
+/** One pose in armor, without its front arm when `cutArm` is set. Palette letters y and Y are the gloves. */
+function dressed(kind, pose, armor, palette, cutArm) {
+  const rows = HERO_ART[kind].frames[pose].map((row, y) => {
+    if (y < 11) return row;
+    // Hands sit below the chin, except the raised ones of a fall.
+    let line = y > 12 || (pose === 'fall' && y > 10) ? row.replaceAll('s', 'y').replaceAll('S', 'Y') : row;
+    if (cutArm && y < 17) {
+      const cut = y < 13 ? 14 : 12;
+      line = (y < 13 || row[11] === '.' || row[11] === 'k' ? line.slice(0, cut) : `${line.slice(0, cut)}k`).padEnd(row.length, '.');
+    }
+    return line;
+  });
+  const image = paint(rows, palette);
+  mark(image, armor.body);
+  mark(image, armor.pads?.back);
+  return image;
+}
+
+function mark(image, marks = [], dx = 0, dy = 0) {
+  const ctx = image.getContext('2d');
+  for (const [x, y, color] of marks) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + dx, y + dy, 1, 1);
+  }
+}
+
+function outfit(kind, id) {
+  const armor = ARMOR_ART[id] ?? {};
+  const base = { ...HERO_COLORS, ...HERO_ART[kind].colors, ...armor.cloth };
+  return { armor, palette: { ...base, y: armor.glove?.[0] ?? base.s, Y: armor.glove?.[1] ?? base.S } };
+}
+
 /** One pose with the weapon behind the body and the front arm redrawn to reach its handle. */
-function armedFrame(kind, weapon, pose, step) {
-  const art = HERO_ART[kind];
-  const palette = { ...HERO_COLORS, ...art.colors };
+function armedFrame(kind, weapon, armorId, pose, step) {
+  const { armor, palette } = outfit(kind, armorId);
+  if (!weapon) {
+    const image = dressed(kind, pose, armor, palette, false);
+    mark(image, armor.pads?.front);
+    const padded = makeCanvas(23 + ARMED_PAD * 2, 23 + ARMED_PAD * 2);
+    padded.getContext('2d').drawImage(image, ARMED_PAD, ARMED_PAD);
+    return padded;
+  }
   const [colors, ...held] = HELD_ART[weapon];
   const [rows, gripX, gripY] = held[step];
   let [hx, hy] = (kind === 'warrior' ? SWORD_HAND : STAFF_HAND)[step];
@@ -209,28 +248,23 @@ function armedFrame(kind, weapon, pose, step) {
     arm.set(`${x},${y}`, palette.t);
     arm.set(`${x},${y + 1}`, palette.T);
   }
-  for (const [x, y, c] of [[-1, 0, 's'], [0, 0, 's'], [1, 0, 's'], [-1, 1, 'S'], [0, 1, 's'], [1, 1, 'S']]) arm.set(`${hx + x},${hy + y}`, palette[c]);
+  for (const [x, y, c] of [[-1, 0, 'y'], [0, 0, 'y'], [1, 0, 'y'], [-1, 1, 'Y'], [0, 1, 'y'], [1, 1, 'Y']]) arm.set(`${hx + x},${hy + y}`, palette[c]);
   const cells = [...arm].map(([key, color]) => [...key.split(',').map(Number), color]);
 
   for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
   ctx.drawImage(packed([colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
-  // The body without its own front arm.
-  const body = art.frames[pose].map((row, y) => {
-    if (y < 11 || y > 16) return row;
-    const cut = y < 13 ? 14 : 12;
-    return (y < 13 || row[11] === '.' || row[11] === 'k' ? row.slice(0, cut) : `${row.slice(0, cut)}k`).padEnd(row.length, '.');
-  });
-  ctx.drawImage(paint(body, palette), ARMED_PAD, ARMED_PAD);
+  ctx.drawImage(dressed(kind, pose, armor, palette, true), ARMED_PAD, ARMED_PAD);
   for (const [x, y, color] of cells) dot(x, y, color);
+  mark(image, armor.pads?.front, ARMED_PAD, ARMED_PAD);
   return image;
 }
 
-/** Same shape as heroSprites, for a hero with a weapon; poses are drawn when first needed. */
-export function armedSprites(kind, weapon, step) {
+/** Same shape as heroSprites, for a hero in their gear; poses are drawn when first needed. */
+export function gearSprites(kind, weapon, armor, step) {
   const made = {};
   const frame = (pose) => {
     if (!made[pose]) {
-      const right = armedFrame(kind, weapon, pose, step);
+      const right = armedFrame(kind, weapon, armor, pose, step);
       const left = mirror(right);
       made[pose] = { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff'), padX: ARMED_PAD, padY: ARMED_PAD, mirrorX: ARMED_PAD + 5 };
     }

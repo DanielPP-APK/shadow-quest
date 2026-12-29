@@ -26,3 +26,23 @@ export function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Draws a pixel map: each letter is a colour of the palette. */
+export function paint(rows, colors) {
+  const c = makeCanvas(rows[0].length, rows.length);
+  const ctx = c.getContext('2d');
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (!colors[row[x]]) continue;
+      ctx.fillStyle = colors[row[x]];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return c;
+}
+
+/** A colour between two others; share 0 gives the first one. */
+export function mix(from, to, share) {
+  const part = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(part(from, i) + (part(to, i) - part(from, i)) * share).toString(16).padStart(2, '0')).join('')}`;
+}

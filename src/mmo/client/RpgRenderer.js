@@ -1,5 +1,6 @@
 import { Renderer } from '../../render/Renderer.js';
 import { gearSprites, hatRise, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
+import { housePicture } from '../../render/TileArt.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -25,29 +26,7 @@ export class RpgRenderer extends Renderer {
     this.labels.length = 0;
     this.setWorld({ level: view.map.level });
     const ctx = this.tiles.getContext('2d');
-    for (const col of view.map.def.houses ?? []) this.house(ctx, col * 16, 15 * 16, col);
-  }
-
-  house(ctx, x, ground, seed) {
-    const { theme } = this.art;
-    const box = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x + dx, ground + dy, w, h); };
-    const roof = ['#a8453f', '#3d6d9e', '#5b7f3a', '#8a5a9e'][seed % 4];
-    const shade = ['#7d2f33', '#2a4b77', '#3f5c28', '#643f78'][seed % 4];
-    box(0, -42, 72, 42, '#1a1423');
-    box(1, -41, 70, 41, '#d9c6a0');
-    box(1, -12, 70, 12, '#b89f78');
-    for (const dx of [1, 34, 67]) box(dx, -41, 4, 41, theme.woodDark);
-    for (let i = 0; i < 26; i++) {
-      box(-8 + i, -42 - i, 88 - i * 2, 1, i % 6 === 5 ? shade : roof);
-    }
-    box(-9, -42, 90, 3, shade);
-    box(12, -24, 14, 24, '#1a1423');
-    box(13, -23, 12, 23, theme.wood);
-    box(22, -12, 2, 2, '#ffcf3f');
-    box(44, -31, 16, 14, '#1a1423');
-    box(45, -30, 14, 12, '#ffe27a');
-    box(51, -30, 2, 12, theme.woodDark);
-    box(45, -25, 14, 1, theme.woodDark);
+    for (const col of view.map.def.houses ?? []) ctx.drawImage(housePicture(col % 4), col * 16 - 9, 15 * 16 - 67);
   }
 
   label(text, x, y, color, life = 0.9) {

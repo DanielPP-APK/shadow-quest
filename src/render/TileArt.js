@@ -1,23 +1,32 @@
 import { TILE } from '../core/Physics.js';
 import { BLOCK, GROUND, ONE_WAY, ROWS, SPIKE } from '../levels/Level.js';
-import { disc, makeCanvas, seeded } from './Pixels.js';
+import { disc, makeCanvas, paint, seeded } from './Pixels.js';
+import { GROUND_ART, HOUSE_ART, TREE_ART } from './SceneryArt.js';
 
 // Extra ground drawn under the level, for tall portrait screens.
 const EXTRA_ROWS = 10;
+
+const houses = [];
+/** A house of 90 by 67 pixels. roof: 0 red, 1 blue, 2 green, 3 purple. */
+export const housePicture = (roof) => (houses[roof] ??= paint(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...HOUSE_ART.roofs[roof] }));
+
+const painted = (art) => paint(art.rows, art.colors);
 
 /** Pre-renders all static tiles and scenery of a level into one image. */
 export function renderLevel(level, theme) {
   const canvas = makeCanvas(level.width, (ROWS + EXTRA_ROWS) * TILE);
   const ctx = canvas.getContext('2d');
   const rnd = seeded(level.cols * 7 + 1);
+  const soil = painted(GROUND_ART[level.theme]);
   drawScenery(ctx, level, theme, rnd);
+  if (theme.platform) drawLegs(ctx, level, theme);
   for (let row = 0; row < ROWS + EXTRA_ROWS; row++) {
     for (let col = 0; col < level.cols; col++) {
       const type = level.at(col, Math.min(row, ROWS - 1));
-      if (type === GROUND) ground(ctx, level, theme, col, row, rnd);
+      if (type === GROUND) ground(ctx, level, theme, col, row, soil);
       else if (type === BLOCK) block(ctx, theme, col, row);
       else if (type === ONE_WAY) plank(ctx, level, theme, col, row);
-      else if (type === SPIKE) spikes(ctx, col * TILE, row * TILE, 1);
+      else if (type === SPIKE) spikes(ctx, col * TILE, row * TILE, 1, theme);
     }
   }
   drawGrass(ctx, level, theme, rnd);
@@ -29,65 +38,47 @@ const groundAt = (level, col, row) => {
   return level.at(col, Math.min(row, ROWS - 1)) === GROUND;
 };
 
-function ground(ctx, level, theme, col, row, rnd) {
+function ground(ctx, level, theme, col, row, soil) {
   const x = col * TILE;
   const y = row * TILE;
   let depth = 0;
-  while (depth < 6 && groundAt(level, col, row - depth - 1) && row - depth - 1 >= 0) depth++;
-  ctx.fillStyle = depth > 4 ? theme.deep : depth > 1 ? theme.dirtDark : theme.dirt;
-  ctx.fillRect(x, y, TILE, TILE);
-  if (depth === 2 || depth === 5) {
-    // Ragged seam where the soil darkens.
-    ctx.fillStyle = depth === 2 ? theme.dirt : theme.dirtDark;
-    for (let i = 0; i < TILE; i += 2) ctx.fillRect(x + i, y, 2, Math.floor(rnd() * 5));
+  while (depth < 3 && row > depth && groundAt(level, col, row - depth - 1)) depth++;
+  // The picture is three blocks deep; below that its darkest part goes on, moved sideways each row.
+  const from = (x + (depth > 2 ? row * 37 : 0)) % soil.width;
+  const band = depth > 2 ? 11 : TILE;
+  for (let done = 0; done < TILE; done += band) {
+    const h = Math.min(band, TILE - done);
+    const top = depth > 2 ? 37 : depth * TILE;
+    const first = Math.min(TILE, soil.width - from);
+    ctx.drawImage(soil, from, top, first, h, x, y + done, first, h);
+    if (first < TILE) ctx.drawImage(soil, 0, top, TILE - first, h, x + first, y + done, TILE - first, h);
   }
-  for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = depth > 1 ? (i ? theme.deep : theme.dirt) : (i ? theme.dirtLight : theme.dirtDark);
-    if (depth > 4) ctx.fillStyle = theme.dirtDark;
-    ctx.fillRect(x + 1 + Math.floor(rnd() * 12), y + 5 + Math.floor(rnd() * 9), 2 + Math.floor(rnd() * 2), 1 + Math.floor(rnd() * 2));
-  }
-  if (rnd() < 0.12) {
-    const sx = x + 4 + Math.floor(rnd() * 6);
-    ctx.fillStyle = theme.stoneDark;
-    ctx.fillRect(sx, y + 8, 5, 4);
-    ctx.fillStyle = theme.stone;
-    ctx.fillRect(sx, y + 8, 4, 2);
-  }
-  // Shaded cliff faces.
-  ctx.fillStyle = theme.deep;
-  if (!groundAt(level, col - 1, row)) ctx.fillRect(x, y, 2, TILE);
-  if (!groundAt(level, col + 1, row)) ctx.fillRect(x + TILE - 2, y, 2, TILE);
+  // Shaded cliff faces, under the grass.
+  ctx.fillStyle = 'rgba(20, 10, 30, 0.45)';
+  const skip = depth ? 0 : 8;
+  if (!groundAt(level, col - 1, row)) ctx.fillRect(x, y + skip, 2, TILE - skip);
+  if (!groundAt(level, col + 1, row)) ctx.fillRect(x + TILE - 2, y + skip, 2, TILE - skip);
 }
 
 function drawGrass(ctx, level, theme, rnd) {
-  for (let row = 0; row < ROWS; row++) {
+  for (let row = 1; row < ROWS; row++) {
     for (let col = 0; col < level.cols; col++) {
-      if (level.at(col, row) !== GROUND || groundAt(level, col, row - 1)) continue;
+      if (level.at(col, row) !== GROUND || level.at(col, row - 1) !== 0) continue;
       const x = col * TILE;
       const y = row * TILE;
-      const openLeft = !groundAt(level, col - 1, row);
-      const openRight = !groundAt(level, col + 1, row);
-      const from = openLeft ? x - 1 : x;
-      const width = TILE + (openLeft ? 1 : 0) + (openRight ? 1 : 0);
-      ctx.fillStyle = theme.grassDark;
-      for (let i = 0; i < width; i += 2) ctx.fillRect(from + i, y + 3, 2, 3 + Math.floor(rnd() * 4));
-      ctx.fillStyle = theme.grass;
-      ctx.fillRect(from, y, width, 4);
-      for (let i = 0; i < width; i += 3) ctx.fillRect(from + i, y + 4, 1, 1 + Math.floor(rnd() * 2));
-      ctx.fillStyle = theme.grassLight;
-      ctx.fillRect(from, y, width, 1);
-      if (level.at(col, row - 1) !== 0) continue;
-      const tufts = Math.floor(rnd() * 3);
-      for (let i = 0; i < tufts; i++) {
-        const gx = x + 2 + Math.floor(rnd() * 11);
-        const h = 2 + Math.floor(rnd() * 3);
+      if (rnd() < 0.45) {
+        // A tuft of leaning blades.
+        const gx = x + 3 + Math.floor(rnd() * 9);
+        const h = 3 + Math.floor(rnd() * 3);
         ctx.fillStyle = theme.grass;
         ctx.fillRect(gx, y - h, 1, h);
-        ctx.fillRect(gx + 2, y - h + 1, 1, h - 1);
+        ctx.fillRect(gx - 2, y - h + 2, 1, 2);
+        ctx.fillRect(gx - 1, y - h + 3, 1, h - 3);
         ctx.fillStyle = theme.grassLight;
-        ctx.fillRect(gx + 1, y - 1, 1, 1);
+        ctx.fillRect(gx + 2, y - h + 1, 1, 2);
+        ctx.fillRect(gx + 1, y - 2, 1, 2);
       }
-      if (rnd() < 0.2) flower(ctx, x + 6, y, theme, rnd);
+      if (rnd() < 0.16) flower(ctx, x + 6, y, theme, rnd);
     }
   }
 }
@@ -124,21 +115,40 @@ function block(ctx, theme, col, row) {
 }
 
 function plank(ctx, level, theme, col, row) {
-  const x = col * TILE;
-  const y = row * TILE;
-  const first = level.at(col - 1, row) !== ONE_WAY;
-  const last = level.at(col + 1, row) !== ONE_WAY;
-  drawPlank(ctx, x, y, TILE, theme, first, last);
-  // Mossy top and hanging vines
-  ctx.fillStyle = theme.grass;
-  ctx.fillRect(x, y, TILE, 2);
-  ctx.fillStyle = theme.grassLight;
-  ctx.fillRect(x, y, TILE, 1);
-  ctx.fillStyle = theme.grassDark;
-  for (let i = 1; i < TILE; i += 4) ctx.fillRect(x + i, y + 2, 2, 1 + ((col * 5 + i * 3) % 3));
-  if (first || last) ctx.fillRect(first ? x + 2 : x + 13, y + 8, 1, 5 + (col % 4));
+  drawPlank(ctx, col * TILE, row * TILE, TILE, theme, level.at(col - 1, row) !== ONE_WAY, level.at(col + 1, row) !== ONE_WAY);
 }
 
+/** Posts under the platforms that stand low above flat ground. */
+function drawLegs(ctx, level, theme) {
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < level.cols; col++) {
+      if (level.at(col, row) !== ONE_WAY || level.at(col - 1, row) === ONE_WAY) continue;
+      let last = col;
+      while (level.at(last + 1, row) === ONE_WAY) last++;
+      const floor = surfaceRow(level, col);
+      if (floor < 0 || floor - row > 4 || surfaceRow(level, last) !== floor) continue;
+      const top = row * TILE + 9;
+      const height = floor * TILE - top;
+      const left = col * TILE + 5;
+      const right = last * TILE + 7;
+      for (const x of last - col > 3 ? [left, Math.round((left + right) / 2), right] : [left, right]) {
+        ctx.fillStyle = '#1a1423';
+        ctx.fillRect(x - 1, top, 6, height);
+        ctx.fillStyle = theme.woodDark;
+        ctx.fillRect(x, top, 4, height);
+        ctx.fillStyle = theme.wood;
+        ctx.fillRect(x, top, 2, height);
+        ctx.fillStyle = theme.woodDark;
+        for (let i = 0; i < 5; i++) {
+          ctx.fillRect(x - 6 + i, top + i, 2, 1);
+          ctx.fillRect(x + 8 - i, top + i, 2, 1);
+        }
+      }
+    }
+  }
+}
+
+/** A beam with wood grain and nailed ends. */
 export function drawPlank(ctx, x, y, w, theme, first = true, last = true) {
   ctx.fillStyle = '#1a1423';
   ctx.fillRect(x, y, w, 9);
@@ -149,22 +159,33 @@ export function drawPlank(ctx, x, y, w, theme, first = true, last = true) {
   ctx.fillStyle = theme.woodLight;
   ctx.fillRect(left, y + 1, width, 2);
   ctx.fillStyle = theme.woodDark;
-  ctx.fillRect(left, y + 6, width, 2);
-  for (let i = 7; i < w; i += 8) ctx.fillRect(x + i, y + 1, 1, 7);
+  ctx.fillRect(left, y + 7, width, 1);
+  for (let i = 2; i < w - 6; i += 9) {
+    ctx.fillRect(x + i, y + 4, 5, 1);
+    ctx.fillRect(x + i + 4, y + 2, 3, 1);
+  }
+  for (const nail of [first && x + 3, last && x + w - 4]) if (nail) ctx.fillRect(nail, y + 4, 1, 2);
+  if (theme.snow) {
+    ctx.fillStyle = theme.snow;
+    ctx.fillRect(x, y, w, 2);
+  }
 }
 
 /** extension: 0 = hidden, 1 = fully out. */
-export function spikes(ctx, x, y, extension) {
+export function spikes(ctx, x, y, extension, theme) {
+  const [dark, mid, light] = theme.spike;
   const h = Math.round(10 * extension);
   for (let i = 0; i < 3; i++) {
     const sx = x + i * 5 + 1;
     for (let r = 0; r < h; r++) {
       const half = Math.min(2, Math.floor((r + 1) / 3));
       const yy = y + TILE - h + r;
-      ctx.fillStyle = '#2b3045';
+      ctx.fillStyle = dark;
       ctx.fillRect(sx + 1 - half, yy, half * 2 + 2, 1);
-      ctx.fillStyle = r < 3 ? '#ffffff' : '#c3cddb';
-      ctx.fillRect(sx + 1 - half, yy, Math.max(1, half + 1), 1);
+      ctx.fillStyle = mid;
+      ctx.fillRect(sx + 1 - half, yy, half + 2, 1);
+      ctx.fillStyle = light;
+      ctx.fillRect(sx + 1 - half, yy, r < 3 ? 2 : Math.max(1, half), 1);
     }
   }
 }
@@ -179,7 +200,9 @@ export function trapBase(ctx, x, y) {
 }
 
 function drawScenery(ctx, level, theme, rnd) {
-  // Leafy trees and bushes stand only on wide flat ground.
+  const trunk = painted(TREE_ART[level.theme]);
+  const shrub = bushPicture(trunk, TREE_ART[level.theme]);
+  // Trees, bushes and smaller things stand only on wide flat ground.
   let col = 1;
   while (col < level.cols - 3) {
     const row = surfaceRow(level, col);
@@ -187,17 +210,68 @@ function drawScenery(ctx, level, theme, rnd) {
     for (let c = col - 1; c <= col + 3 && flat; c++) flat = surfaceRow(level, c) === row;
     if (flat && Math.abs(col * TILE - level.exit.x) > 70) {
       const x = col * TILE + 16;
-      const y = row * TILE + 2;
-      if (rnd() < 0.5) {
-        tree(ctx, x, y, theme, rnd);
-        col += 6 + Math.floor(rnd() * 4);
+      const y = row * TILE;
+      const roll = rnd();
+      if (roll < 0.45) {
+        tree(ctx, x, y, trunk, rnd);
+        col += 5 + Math.floor(rnd() * 4);
+      } else if (roll < 0.7) {
+        ctx.drawImage(shrub, x - 18, y - 18);
+        col += 3 + Math.floor(rnd() * 3);
       } else {
-        bush(ctx, x, y, theme, rnd);
-        col += 4 + Math.floor(rnd() * 3);
+        PROPS[theme.props](ctx, x, y, theme, rnd);
+        col += 4 + Math.floor(rnd() * 2);
       }
     } else col++;
   }
 }
+
+const PROPS = {
+  fence(ctx, x, y, theme) {
+    const box = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x + dx, y - dy, w, h); };
+    for (const dy of [10, 5]) {
+      box(-25, dy + 1, 51, 4, '#1a1423');
+      box(-24, dy, 49, 2, theme.wood);
+      box(-24, dy, 49, 1, theme.woodLight);
+    }
+    for (let dx = -22; dx <= 20; dx += 8) {
+      box(dx - 1, 14, 5, 14, '#1a1423');
+      box(dx, 13, 3, 13, theme.wood);
+      box(dx, 13, 1, 13, theme.woodLight);
+      box(dx + 2, 12, 1, 12, theme.woodDark);
+    }
+  },
+  rock(ctx, x, y, theme, rnd) {
+    for (const [dx, r] of [[-7, 4 + Math.floor(rnd() * 3)], [4, 6 + Math.floor(rnd() * 3)]]) {
+      const cy = y - (r >> 1) + 1; // half in the ground
+      disc(ctx, x + dx, cy, r + 1, '#1a1423');
+      disc(ctx, x + dx, cy, r, theme.stoneDark);
+      disc(ctx, x + dx - 1, cy - 1, r - 1, theme.stone);
+      disc(ctx, x + dx - 2, cy - 2, r - 3, theme.snow ?? theme.stoneLight);
+      ctx.fillStyle = theme.stoneDark;
+      ctx.fillRect(x + dx + 1, cy, 2, 1);
+      ctx.fillRect(x + dx + 2, cy + 1, 1, 2);
+    }
+    ctx.clearRect(x - 20, y, 40, 14);
+  },
+  crystal(ctx, x, y, theme, rnd) {
+    const colors = rnd() < 0.5 ? ['#2a6a94', '#4fc0dc', '#c8fbff'] : ['#5a2a94', '#a85ae0', '#f0c8ff'];
+    for (const [dx, h, lean] of [[-8, 9, -0.35], [7, 11, 0.35], [-2, 17, -0.1], [3, 13, 0.15]]) {
+      for (let i = 0; i < h; i++) {
+        const half = Math.min(2, Math.floor((h - i) / 2));
+        const cx = Math.round(x + dx + i * lean);
+        ctx.fillStyle = '#1a1423';
+        ctx.fillRect(cx - half - 1, y - i - 1, half * 2 + 3, 1);
+        ctx.fillStyle = colors[1];
+        ctx.fillRect(cx - half, y - i - 1, half * 2 + 1, 1);
+        ctx.fillStyle = colors[0];
+        ctx.fillRect(cx + 1, y - i - 1, half, 1);
+        ctx.fillStyle = colors[2];
+        ctx.fillRect(cx - (half > 1 ? 1 : 0), y - i - 1, 1, 1);
+      }
+    }
+  },
+};
 
 function surfaceRow(level, col) {
   if (col < 0 || col >= level.cols) return -1;
@@ -205,40 +279,34 @@ function surfaceRow(level, col) {
   return -1;
 }
 
-function foliage(ctx, blobs, colors, rnd) {
-  // Paint each shade of every blob in turn, shifted towards the light.
-  colors.forEach((color, i) => {
-    for (const [x, y, r] of blobs) {
-      if (r - i * 3 > 1) disc(ctx, x - i * 1.5, y - i * 2.2, r - i * 3, color);
-    }
-  });
-  for (const [x, y, r] of blobs) {
-    for (let k = 0; k < r; k++) {
-      const a = rnd() * Math.PI * 2;
-      const d = rnd() * r * 0.85;
-      ctx.fillStyle = colors[Math.floor(rnd() * 3)];
-      ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 1);
-    }
+/** The traced tree, with some extra trunk so that no two stand alike. */
+function tree(ctx, x, y, img, rnd) {
+  const joint = 56;
+  const piece = 11;
+  let extra = Math.floor(rnd() * 20);
+  const left = x - 30;
+  ctx.drawImage(img, 0, 0, img.width, joint, left, y - img.height - extra + 1, img.width, joint);
+  ctx.drawImage(img, 0, joint, img.width, img.height - joint, left, y - img.height + joint + 1, img.width, img.height - joint);
+  for (; extra > 0; extra -= piece) {
+    const h = Math.min(piece, extra);
+    ctx.drawImage(img, 0, joint, img.width, h, left, y - img.height + joint - extra + 1, img.width, h);
   }
 }
 
-function tree(ctx, x, y, theme, rnd) {
-  const h = 42 + Math.floor(rnd() * 26);
-  ctx.fillStyle = theme.bark;
-  ctx.fillRect(x - 4, y - h, 8, h);
-  ctx.fillRect(x - 6, y - 4, 12, 4);
-  ctx.fillRect(x - 12, y - h + 12, 9, 3);
-  ctx.fillStyle = theme.barkLight;
-  ctx.fillRect(x - 3, y - h, 2, h - 3);
-  for (let i = 0; i < 5; i++) ctx.fillRect(x + 1, y - 8 - i * 9, 1, 4);
-  const top = y - h;
-  foliage(ctx, [
-    [x - 17, top + 4, 12], [x + 17, top + 3, 13], [x, top + 3, 13],
-    [x - 9, top - 10, 14], [x + 10, top - 11, 13], [x, top - 20, 11],
-  ], theme.leaf, rnd);
+/** A bush cut out of the tree's own leaves. */
+function bushPicture(img, art) {
+  const c = makeCanvas(37, 18);
+  const ctx = c.getContext('2d');
+  const shape = (grow, color) => {
+    for (const [x, y, r] of [[8, 14, 6], [28, 14, 6], [18, 10, 8]]) disc(ctx, x, y, r + grow, color);
+  };
+  const dark = Object.values(art.colors).sort((a, b) => brightness(a) - brightness(b))[1];
+  shape(0, dark);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.drawImage(img, -12, -23);
+  ctx.globalCompositeOperation = 'destination-over';
+  shape(1, dark);
+  return c;
 }
 
-function bush(ctx, x, y, theme, rnd) {
-  foliage(ctx, [[x - 9, y - 3, 7], [x + 9, y - 3, 7], [x, y - 7, 10]], theme.leaf, rnd);
-  ctx.clearRect(x - 24, y, 48, 14);
-}
+const brightness = (hex) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0);

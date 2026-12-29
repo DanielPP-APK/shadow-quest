@@ -43,7 +43,7 @@ export class Renderer {
     this.world = world;
     const name = world.level.theme;
     const theme = THEMES[name];
-    this.art = this.themes[name] ??= { theme, sprites: createSprites(theme), background: new Background(theme) };
+    this.art = this.themes[name] ??= { theme, sprites: createSprites(), background: new Background(theme) };
     this.art.background.resize(this.camera.w, this.camera.h);
     this.tiles = renderLevel(world.level, theme);
   }
@@ -80,7 +80,7 @@ export class Renderer {
         if (level.at(col, row) !== TRAP) continue;
         const x = col * TILE - cam.drawX;
         const y = row * TILE - cam.drawY;
-        spikes(ctx, x, y, level.trapExtension(col, time));
+        spikes(ctx, x, y, level.trapExtension(col, time), this.art.theme);
         trapBase(ctx, x, y);
       }
     }

@@ -1,25 +1,24 @@
-import { disc, makeCanvas, seeded } from './Pixels.js';
+import { disc, makeCanvas, mix, seeded } from './Pixels.js';
 
 const W = 512; // every layer tiles at this width
 
 function conifer(ctx, x, base, height, color, light) {
-  const tiers = Math.max(3, Math.round(height / 15));
-  const tier = height / tiers;
+  const tier = 9;
   ctx.fillStyle = color;
-  ctx.fillRect(x - 1, base - 6, 3, 6);
-  for (let i = 0; i < tiers; i++) {
-    const top = base - height + i * tier;
-    const reach = 3 + (i + 1) * (height / tiers) * 0.32;
-    for (let y = 0; y < tier + 3; y++) {
-      const half = Math.max(0, Math.round((y / (tier + 3)) * reach));
-      const yy = Math.round(top + y);
-      if (yy >= base - 4) break;
-      ctx.fillStyle = color;
-      ctx.fillRect(x - half, yy, half * 2 + 1, 1);
-      if (half > 1) {
-        ctx.fillStyle = light;
-        ctx.fillRect(x - half, yy, Math.ceil(half * 0.55), 1);
-      }
+  ctx.fillRect(x - 1, base - 8, 3, 8);
+  ctx.fillRect(x, base - height - 3, 1, 4);
+  for (let y = 0; y < height - 5; y++) {
+    // Each row of branches hangs a little wider than the one above and ends in points.
+    const step = y % tier;
+    const reach = 1 + (y / height) * height * 0.17 + step * 0.75 - (y > tier ? 2 : 0);
+    const half = Math.max(0, Math.round(reach));
+    const yy = Math.round(base - height + y);
+    ctx.fillStyle = color;
+    ctx.fillRect(x - half, yy, half * 2 + 1, 1);
+    if (step === tier - 1) for (let i = -half; i <= half; i += 3) ctx.fillRect(x + i, yy + 1, 1, 2);
+    if (half > 2 && step > 3) {
+      ctx.fillStyle = light;
+      ctx.fillRect(x - half + 1, yy, Math.ceil(half * 0.5) - (step % 2), 1);
     }
   }
 }
@@ -27,16 +26,37 @@ function conifer(ctx, x, base, height, color, light) {
 /** Draw something three times so it wraps around the tile edge. */
 const wrap = (x, draw) => [x - W, x, x + W].forEach(draw);
 
-function hillLayer(color, height, amplitude, seed) {
+/** Pointed mountains, lit from the left, with snow on top where the theme has it. */
+function mountainLayer(theme) {
+  const height = 130;
   const c = makeCanvas(W, height);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = color;
-  for (let x = 0; x < W; x++) {
-    const a = (x / W) * Math.PI * 2;
-    const y = Math.sin(a * 2 + seed) * 0.5 + Math.sin(a * 5 + seed * 2) * 0.3 + Math.sin(a * 11) * 0.12;
-    const top = Math.round((height - amplitude) / 2 + (y * amplitude) / 2);
-    ctx.fillRect(x, top, 1, height - top);
+  const peaks = [[52, 78, 78], [142, 62, 70], [196, 70, 62], [268, 52, 60], [330, 88, 84], [420, 64, 66], [474, 56, 54]];
+  const rnd = seeded(31);
+  const rough = Array.from({ length: W }, () => Math.floor(rnd() * 3));
+  const light = mix(theme.hills, theme.snow ?? theme.sky[5], theme.snow ? 0.35 : 0.22);
+  for (const [px, tall, wide] of peaks.sort((a, b) => a[1] - b[1])) {
+    for (let d = -wide; d <= wide; d++) {
+      const x = (px + d + W) % W;
+      const slope = 1 - Math.abs(d) / wide;
+      const top = height - 22 - Math.round(tall * slope ** 0.85) + rough[(x >> 1) % W] - (Math.abs(d) % 17 < 5 ? 1 : 0);
+      ctx.fillStyle = theme.hills;
+      ctx.fillRect(x, top, 1, height - top);
+      // The sunny side: broken patches that thin out towards the foot.
+      const shine = d < 2 ? Math.round(tall * slope * 0.55) - ((x * 7) % 9) : 0;
+      if (shine > 0) {
+        ctx.fillStyle = light;
+        ctx.fillRect(x, top, 1, shine);
+      }
+      const snow = theme.snow ? Math.round(tall * 0.38 - (1 - slope) * tall * 0.55) + ((x * 5) % 7) : 0;
+      if (snow > 0) {
+        ctx.fillStyle = d < 2 ? theme.snow : mix(theme.snow, theme.hills, 0.45);
+        ctx.fillRect(x, top, 1, snow);
+      }
+    }
   }
+  ctx.fillStyle = theme.hills;
+  ctx.fillRect(0, height - 24, W, 24);
   return c;
 }
 
@@ -56,20 +76,101 @@ function treeLayer(color, light, { count, min, max, seed, floor }) {
   return c;
 }
 
-function cloudLayer(theme) {
-  const c = makeCanvas(W, 90);
+const PUFFS = [
+  [[-14, 0, 6], [-5, -4, 8], [6, -7, 9], [16, -2, 7], [24, 2, 4]],
+  [[-24, 1, 5], [-15, -3, 8], [-4, -9, 10], [8, -6, 9], [18, -2, 8], [28, 2, 5]],
+  [[-10, 1, 5], [-1, -3, 8], [9, 0, 6]],
+];
+
+/** Round clouds with a flat, thin foot. */
+function cloudLayer(theme, places, height) {
+  const c = makeCanvas(W, height);
   const ctx = c.getContext('2d');
-  const rnd = seeded(12);
-  for (let i = 0; i < 5; i++) {
-    const x = Math.round(i * 104 + rnd() * 40);
-    const y = Math.round(24 + rnd() * 46);
-    const puffs = [[-16, 3, 5], [-8, -1, 8], [2, -4, 10], [13, 0, 8], [21, 4, 4]];
-    for (const [color, dy] of [[theme.cloudShade, 2], [theme.cloud, 0]]) {
-      wrap(x, (xx) => {
-        for (const [px, py, r] of puffs) disc(ctx, xx + px, y + py + dy, r, color);
+  const shade = theme.cloudShade;
+  for (const [cx, cy, kind] of places) {
+    wrap(cx, (x) => {
+      const puffs = PUFFS[kind];
+      const from = puffs[0][0] - puffs[0][2];
+      const wide = puffs.at(-1)[0] + puffs.at(-1)[2] - from;
+      for (const [px, py, r] of puffs) disc(ctx, x + px, cy + py, r, shade);
+      ctx.fillRect(x + from + 3, cy, wide - 6, 5);
+      for (const [px, py, r] of puffs) {
+        disc(ctx, x + px, cy + py, r - 1, mix(shade, theme.cloud, 0.5));
+        disc(ctx, x + px - 1, cy + py - 1, r - 2, theme.cloud);
+      }
+      ctx.clearRect(x + from - 2, cy + 5, wide + 6, 12);
+      ctx.fillStyle = shade;
+      ctx.fillRect(x + from - 5, cy + 4, wide + 10, 1);
+      ctx.fillRect(x + from - 10, cy + 5, wide + 14, 1);
+      ctx.fillRect(x + from + 4, cy + 6, wide - 12, 1);
+    });
+  }
+  return c;
+}
+
+const HIGH_CLOUDS = [[52, 36, 0], [168, 32, 1], [232, 40, 2], [110, 12, 2], [318, 20, 0], [388, 38, 0], [474, 24, 2]];
+const LOW_CLOUDS = [[4, 24, 0], [98, 22, 1], [234, 26, 0], [292, 22, 2], [386, 24, 1]];
+
+/** The roof of a cave: rock teeth, hanging roots and glowing crystals. */
+function caveLayer(theme) {
+  const c = makeCanvas(W, 130);
+  const ctx = c.getContext('2d');
+  const rnd = seeded(77);
+  const rock = mix(theme.sky[0], '#000000', 0.45);
+  const root = mix(theme.cloud, theme.sky[5], 0.25);
+  for (let x = 0; x < W; x++) {
+    const a = (x / W) * Math.PI * 2;
+    ctx.fillStyle = rock;
+    const deep = Math.round(24 + Math.sin(a * 3) * 5 + Math.sin(a * 13) * 3);
+    ctx.fillRect(x, 0, 1, deep);
+    ctx.fillStyle = root;
+    ctx.fillRect(x, deep, 1, 1);
+  }
+  for (let i = 0; i < 26; i++) {
+    const cx = Math.round(i * 19.7);
+    const long = 18 + Math.floor(rnd() * 34);
+    wrap(cx, (x) => {
+      for (let y = 0; y < long; y++) {
+        const half = Math.round((1 - y / long) ** 1.4 * 7);
+        ctx.fillStyle = rock;
+        ctx.fillRect(x - half, 20 + y, half * 2 + 1, 1);
+        if (half > 1) {
+          ctx.fillStyle = root;
+          ctx.fillRect(x - half, 20 + y, 1, 1);
+        }
+      }
+    });
+  }
+  for (const cx of [70, 236, 402]) {
+    for (let k = 0; k < 7; k++) {
+      // Roots leave the roof as one bundle and spread out on the way down.
+      const spread = (k - 3) * 5;
+      const long = 58 + Math.floor(rnd() * 42);
+      wrap(cx, (x) => {
+        ctx.fillStyle = k % 2 ? root : mix(root, rock, 0.5);
+        for (let y = 0; y < long; y++) {
+          const t = y / long;
+          ctx.fillRect(Math.round(x + spread * (0.6 + t * t * 1.6) + Math.sin(y * 0.16 + k) * 2), 14 + y, t < 0.5 ? 3 : t < 0.8 ? 2 : 1, 1);
+        }
       });
     }
-    wrap(x, (xx) => ctx.clearRect(Math.round(xx) - 30, Math.round(y) + 7, 62, 12));
+  }
+  // Clusters of crystal growing upwards on ledges of rock.
+  for (const [cx, foot] of [[120, 84], [304, 76], [458, 88]]) {
+    ctx.fillStyle = rock;
+    ctx.fillRect(cx - 12, foot, 26, 3);
+    ctx.fillRect(cx - 8, foot + 3, 17, 2);
+    ctx.fillRect(cx - 3, foot + 5, 7, 2);
+    for (const [dx, h, lean] of [[-7, 9, -0.3], [8, 11, 0.3], [0, 19, 0]]) {
+      for (let y = 0; y < h; y++) {
+        const half = Math.min(2, Math.floor((h - y) / 2));
+        const x = Math.round(cx + dx + y * lean);
+        ctx.fillStyle = '#3f6fc0';
+        ctx.fillRect(x - half, foot - 1 - y, half * 2 + 1, 1);
+        ctx.fillStyle = '#86b8f4';
+        ctx.fillRect(x - half, foot - 1 - y, half ? 2 : 1, 1);
+      }
+    }
   }
   return c;
 }
@@ -79,12 +180,14 @@ export class Background {
     this.theme = theme;
     // drift: horizontal parallax. lift: height of the layer above the ground line.
     this.layers = [
-      { img: hillLayer(theme.hills, 110, 60, 1.3), drift: 0.12, lift: 118, fill: theme.hills },
+      { img: mountainLayer(theme), drift: 0.12, lift: 148, fill: theme.hills },
       { img: treeLayer(theme.far, theme.farLight, { count: 26, min: 40, max: 80, seed: 3, floor: 20 }), drift: 0.25, lift: 104, fill: theme.far },
       { img: treeLayer(theme.mid, theme.midLight, { count: 17, min: 55, max: 108, seed: 8, floor: 20 }), drift: 0.42, lift: 106, fill: theme.mid },
       { img: treeLayer(theme.near, theme.nearLight, { count: 9, min: 24, max: 74, seed: 21, floor: 20 }), drift: 0.6, lift: 54, fill: theme.near },
     ];
-    this.clouds = cloudLayer(theme);
+    this.clouds = cloudLayer(theme, HIGH_CLOUDS, 50);
+    this.lowClouds = theme.cave ? null : cloudLayer(theme, LOW_CLOUDS, 40);
+    this.cave = theme.cave ? caveLayer(theme) : null;
   }
 
   /** The sky depends on the view size, so it is rebuilt on resize. */
@@ -99,19 +202,18 @@ export class Background {
       const y = Math.round(i * band);
       ctx.fillStyle = color;
       if (i < sky.length - 1) ctx.fillRect(0, y, w, Math.ceil(band));
+      // A thin line where two bands meet.
       if (i === 0) return;
-      // Dithered seam between two bands.
-      for (let x = 0; x < w; x += 2) {
-        ctx.fillRect(x, y - 1, 1, 1);
-        ctx.fillRect(x + 1, y - 2, 1, 1);
-        if (x % 4 === 0) ctx.fillRect(x, y - 4, 1, 1);
-      }
+      ctx.fillStyle = sky[i - 1];
+      ctx.fillRect(0, y + 2, w, 1);
     });
     if (this.theme.motes === 'firefly') {
       const rnd = seeded(5);
       ctx.fillStyle = '#dfe4ff';
       for (let i = 0; i < (w * h) / 1300; i++) ctx.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h * 0.6), 1, 1);
     }
+    const { halo } = this.theme;
+    if (halo) for (const [r, share] of [[44, 0.75], [34, 0.5], [25, 0.2]]) disc(ctx, w * 0.78, h * 0.2, r, mix(halo, sky[1], share));
     disc(ctx, w * 0.78, h * 0.2, 17, orbGlow);
     disc(ctx, w * 0.78, h * 0.2, 12, orb);
   }
@@ -122,6 +224,8 @@ export class Background {
     // Layers follow the ground line, with softened vertical motion.
     const rest = Math.max(0, level.height - cam.h);
     const ground = level.height - 48 - Math.min(cam.drawY, rest);
+    if (this.cave) this.tile(ctx, this.cave, cam.drawX * 0.1, 0, cam.w);
+    else this.tile(ctx, this.lowClouds, cam.drawX * 0.09 + time, Math.round(ground - 122 - (rest - Math.min(cam.drawY, rest)) * 0.64), cam.w);
     for (const layer of this.layers) {
       const settle = (rest - Math.min(cam.drawY, rest)) * (layer.drift - 1);
       const y = Math.round(ground + settle * 0.7 - layer.lift);

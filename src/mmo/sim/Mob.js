@@ -3,6 +3,7 @@ import { MONSTERS } from '../data/monsters.js';
 
 const LEASH = 170;
 const SLAM_RADIUS = 92;
+const FORGET = 5; // seconds without anyone in reach before a fight is over
 
 /** One monster. Moves on the real map, chases whoever is near, and bosses slam the ground. */
 export class Mob {
@@ -37,6 +38,7 @@ export class Mob {
     this.slamTimer = 4;
     this.windup = 0;
     this.summoned = false;
+    this.alone = 0;
   }
 
   hasGround(level, ahead) {
@@ -69,7 +71,8 @@ export class Mob {
     this.slow = Math.max(0, this.slow - dt);
     let event = null;
 
-    if (!this.target && this.hits.size) {
+    this.alone = this.target ? 0 : this.alone + dt;
+    if (this.alone > FORGET && this.hits.size) {
       // Everyone ran or fell: forget the fight and heal.
       this.hits.clear();
       this.hp = this.def.hp;
@@ -97,6 +100,9 @@ export class Mob {
       if (Math.abs(gap) > 4) this.dir = Math.sign(gap);
       else speed = 0;
       speed *= 1.35;
+      // Hold the edge of its area, so a fight cannot drift out of reach.
+      const away = this.x - this.homeX;
+      if (Math.abs(away) > LEASH && Math.sign(away) === this.dir) speed = 0;
     } else if (Math.abs(this.x - this.homeX) > 60) {
       this.dir = Math.sign(this.homeX - this.x);
     }

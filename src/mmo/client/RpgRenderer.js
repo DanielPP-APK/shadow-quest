@@ -1,6 +1,5 @@
 import { Renderer } from '../../render/Renderer.js';
-import { heldWeapon, heroSprites, monsterSprites } from '../../render/Sprites.js';
-import { disc } from '../../render/Pixels.js';
+import { armedSprites, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -15,7 +14,7 @@ export class RpgRenderer extends Renderer {
     this.heroes = {};
     for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
-    this.held = {};
+    this.armed = {};
     this.monsters = {};
     for (const id of Object.keys(MONSTERS)) this.monsters[id] = monsterSprites(id);
   }
@@ -177,8 +176,7 @@ export class RpgRenderer extends Renderer {
     if (!this.onScreen(p.x - 40, 90)) return;
     if (!p.dead) {
       this.scarf = CLASSES[p.cls].colors;
-      this.drawPlayer(p, this.heroes[p.cls]);
-      this.drawWeapon(p);
+      this.drawPlayer(p, this.lookOf(p));
     }
     const x = p.x + 4.5;
     if (p.dead) {
@@ -192,17 +190,12 @@ export class RpgRenderer extends Renderer {
     if (p.guild) this.text(`<${p.guild}>`, x, p.y - (mine ? 25 : 29), '#a9c7a0');
   }
 
-  drawWeapon(p) {
-    if (!p.weapon) return;
-    const { ctx, camera: cam } = this;
-    const { img, x, y } = (this.held[p.weapon] ??= heldWeapon(p.weapon));
-    ctx.save();
-    ctx.translate(Math.round(p.x + 4.5 + p.facing * 5) - cam.drawX, Math.round(p.y + 9) - cam.drawY);
-    ctx.scale(p.facing, 1);
-    // Held upright at rest, swept forward and down in a swing.
-    if (p.swing > 0) ctx.rotate(-0.75 + (1 - p.swing / 0.22) * 2.6);
-    ctx.drawImage(img, -x, -y);
-    ctx.restore();
+  /** The hero's pictures with the weapon they carry, at the current step of a swing. */
+  lookOf(p) {
+    if (!p.weapon) return this.heroes[p.cls];
+    const step = p.swing > 0 ? 1 + Math.min(SWING_STEPS - 1, Math.max(0, Math.floor((1 - p.swing / 0.22) * SWING_STEPS))) : 0;
+    const key = `${p.cls} ${p.weapon} ${step}`;
+    return (this.armed[key] ??= armedSprites(p.cls, p.weapon, step));
   }
 
   /** The scarf follows the class colour. */

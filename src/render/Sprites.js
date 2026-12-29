@@ -178,8 +178,72 @@ function packed([colors, rows], size) {
 const itemUrls = {};
 export const itemPicture = (id) => (itemUrls[id] ??= packed(ITEM_ART[id], id.includes('_w') ? 40 : 20).toDataURL());
 
-/** A weapon in the hand; x and y are the pixel that is gripped. */
-export const heldWeapon = (id) => ({ img: packed(HELD_ART[id]), x: HELD_ART[id][2], y: HELD_ART[id][3] });
+// Where the front hand is, in pixels of the hero's art. Index 0 is at rest, 1 to 5 are the steps of a swing.
+const SWORD_HAND = [[16, 15], [17, 10], [18, 11], [18, 13], [18, 15], [16, 16]];
+const STAFF_HAND = [[17, 15], [17, 12], [17, 11], [18, 12], [18, 13], [17, 14]];
+const HAND_SHIFT = { run1: [-1, 0], run3: [1, 0], jump: [0, -2], fall: [0, -3] };
+const ARMED_PAD = 24;
+export const SWING_STEPS = 5;
+
+/** One pose with the weapon behind the body and the front arm redrawn to reach its handle. */
+function armedFrame(kind, weapon, pose, step) {
+  const art = HERO_ART[kind];
+  const palette = { ...HERO_COLORS, ...art.colors };
+  const [colors, ...held] = HELD_ART[weapon];
+  const [rows, gripX, gripY] = held[step];
+  let [hx, hy] = (kind === 'warrior' ? SWORD_HAND : STAFF_HAND)[step];
+  if (!step && HAND_SHIFT[pose]) [hx, hy] = [hx + HAND_SHIFT[pose][0], hy + HAND_SHIFT[pose][1]];
+
+  const size = 23 + ARMED_PAD * 2;
+  const image = makeCanvas(size, size);
+  const ctx = image.getContext('2d');
+  const dot = (x, y, color) => { ctx.fillStyle = color; ctx.fillRect(x + ARMED_PAD, y + ARMED_PAD, 1, 1); };
+
+  // The arm: a sleeve from the shoulder, then a fist.
+  const [sx, sy] = [11, 13];
+  const steps = Math.max(Math.abs(hx - sx), Math.abs(hy - sy));
+  const arm = new Map();
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.round(sx + ((hx - 1 - sx) * i) / steps);
+    const y = Math.round(sy + ((hy - sy) * i) / steps);
+    arm.set(`${x},${y}`, palette.t);
+    arm.set(`${x},${y + 1}`, palette.T);
+  }
+  for (const [x, y, c] of [[-1, 0, 's'], [0, 0, 's'], [1, 0, 's'], [-1, 1, 'S'], [0, 1, 's'], [1, 1, 'S']]) arm.set(`${hx + x},${hy + y}`, palette[c]);
+  const cells = [...arm].map(([key, color]) => [...key.split(',').map(Number), color]);
+
+  for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
+  ctx.drawImage(packed([colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
+  // The body without its own front arm.
+  const body = art.frames[pose].map((row, y) => {
+    if (y < 11 || y > 16) return row;
+    const cut = y < 13 ? 14 : 12;
+    return (y < 13 || row[11] === '.' || row[11] === 'k' ? row.slice(0, cut) : `${row.slice(0, cut)}k`).padEnd(row.length, '.');
+  });
+  ctx.drawImage(paint(body, palette), ARMED_PAD, ARMED_PAD);
+  for (const [x, y, color] of cells) dot(x, y, color);
+  return image;
+}
+
+/** Same shape as heroSprites, for a hero with a weapon; poses are drawn when first needed. */
+export function armedSprites(kind, weapon, step) {
+  const made = {};
+  const frame = (pose) => {
+    if (!made[pose]) {
+      const right = armedFrame(kind, weapon, pose, step);
+      const left = mirror(right);
+      made[pose] = { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff'), padX: ARMED_PAD, padY: ARMED_PAD, mirrorX: ARMED_PAD + 5 };
+    }
+    return made[pose];
+  };
+  return {
+    get idle() { return frame('stand'); },
+    get blink() { return frame('blink'); },
+    get jump() { return frame('jump'); },
+    get fall() { return frame('fall'); },
+    run: { get 0() { return frame('run1'); }, get 1() { return frame('run2'); }, get 2() { return frame('run3'); }, get 3() { return frame('run4'); } },
+  };
+}
 
 export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
 

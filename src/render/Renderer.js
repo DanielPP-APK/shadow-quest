@@ -192,7 +192,7 @@ export class Renderer {
     if (p.state === 'exiting') ctx.globalAlpha = Math.max(0, Math.min(1, p.timer / 0.6));
     this.drawScarf(p, x, y);
     const right = p.facing > 0;
-    ctx.drawImage(hurtFlash ? (right ? frame.flashRight : frame.flashLeft) : (right ? frame.right : frame.left), x, y);
+    ctx.drawImage(hurtFlash ? (right ? frame.flashRight : frame.flashLeft) : (right ? frame.right : frame.left), x - ((right ? frame.padX : frame.mirrorX) ?? 0), y - (frame.padY ?? 0));
     ctx.globalAlpha = 1;
   }
 

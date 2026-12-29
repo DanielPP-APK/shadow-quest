@@ -8,7 +8,7 @@ import { MONSTER_ART } from '../src/render/MonsterArt.js';
 test('every item and monster has its own picture', () => {
   for (const [id, item] of Object.entries(ITEMS)) {
     assert.ok(ITEM_ART[id], id);
-    if (item.slot === 'weapon') assert.ok(HELD_ART[id], `${id} in the hand`);
+    if (item.slot === 'weapon') assert.equal(HELD_ART[id]?.length, 2 + 5, `${id} at rest and in a swing`);
   }
   assert.equal(new Set(Object.values(ITEM_ART).map(String)).size, Object.keys(ITEMS).length);
   for (const id of Object.keys(MONSTERS)) assert.ok(MONSTER_ART[id], id);

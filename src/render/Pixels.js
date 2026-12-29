@@ -31,14 +31,32 @@ export function seeded(seed) {
 export function paint(rows, colors) {
   const c = makeCanvas(rows[0].length, rows.length);
   const ctx = c.getContext('2d');
+  const image = ctx.createImageData(c.width, c.height);
+  const dots = new DataView(image.data.buffer);
+  // Writing the pixels in one go is far quicker than a fillRect for each.
+  const values = {};
+  for (const [letter, hex] of Object.entries(colors)) values[letter] = ((parseInt(hex.slice(1), 16) << 8) | 255) >>> 0;
   rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      if (!colors[row[x]]) continue;
-      ctx.fillStyle = colors[row[x]];
-      ctx.fillRect(x, y, 1, 1);
-    }
+    for (let x = 0; x < row.length; x++) if (values[row[x]]) dots.setUint32((y * c.width + x) * 4, values[row[x]]);
   });
+  ctx.putImageData(image, 0, 0);
   return c;
+}
+
+/** An object (or list) whose parts are made when first used. `plain` holds parts that are ready. */
+export function lazy(makers, plain = {}) {
+  const made = { ...plain };
+  for (const [key, make] of Object.entries(makers)) {
+    Object.defineProperty(made, key, {
+      configurable: true,
+      get() {
+        const value = make();
+        Object.defineProperty(made, key, { value });
+        return value;
+      },
+    });
+  }
+  return made;
 }
 
 /** A colour between two others; share 0 gives the first one. */

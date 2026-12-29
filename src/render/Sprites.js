@@ -5,7 +5,7 @@ import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
 import { PORTRAITS } from './PortraitArt.js';
-import { disc, makeCanvas, paint } from './Pixels.js';
+import { disc, lazy, makeCanvas, paint } from './Pixels.js';
 
 // Original sprites, written as pixel maps. Each letter is a palette entry.
 const COIN = [
@@ -68,56 +68,52 @@ export function coinImage() {
 
 /** The gateway: a stone arch around a swirl. Frames loop seamlessly. */
 /** A pale stone arch with a glowing rune; the rune slowly bends and pulses. */
-function portalFrames() {
+function portalFrame(f) {
   const stone = { dark: '#5b4a86', mid: '#9384c4', light: '#cfc4f2' };
   const inside = ['#1c0b3c', '#2a1058', '#3b1878'];
-  const frames = [];
-  for (let f = 0; f < 12; f++) {
-    const c = makeCanvas(40, 48);
-    const ctx = c.getContext('2d');
-    const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-    // Small spikes around the crown.
-    for (const [x, y] of [[8, 5], [14, 1], [20, 0], [26, 1], [32, 5]]) {
-      box(x - 2, y, 5, 6, '#1a1423');
-      box(x - 1, y + 1, 3, 5, stone.light);
-    }
-    disc(ctx, 20, 20, 17, '#1a1423');
-    ctx.fillRect(2, 20, 37, 28);
-    disc(ctx, 20, 20, 16, stone.mid);
-    ctx.fillRect(3, 20, 35, 27);
-    box(3, 20, 1, 27, stone.light);
-    box(31, 20, 1, 27, stone.light);
-    for (let y = 22; y < 47; y += 6) {
-      box(3, y, 6, 1, stone.dark);
-      box(32, y + 2, 6, 1, stone.dark);
-    }
-    ctx.fillStyle = stone.dark;
-    for (let a = 1; a < 7; a++) {
-      const t = Math.PI + (a / 7) * Math.PI;
-      for (let r = 12; r < 17; r++) ctx.fillRect(Math.round(20 + Math.cos(t) * r), Math.round(20 + Math.sin(t) * r), 1, 1);
-    }
-    disc(ctx, 20, 20, 11, '#1a1423');
-    ctx.fillRect(9, 20, 23, 28);
-    disc(ctx, 20, 20, 10, inside[0]);
-    ctx.fillRect(10, 20, 21, 28);
-    const turn = (f / 12) * Math.PI * 2;
-    for (let y = 11; y < 48; y++) {
-      for (let x = 10; x < 31; x++) {
-        if (y < 20 && (x - 20) ** 2 + (y - 20) ** 2 > 100) continue;
-        const near = Math.hypot((x - 20) / 9, (y - 29) / 17) + Math.sin(turn + y * 0.5 + x * 0.3) * 0.12;
-        if (near < 0.9) box(x, y, 1, 1, inside[near < 0.55 ? 2 : 1]);
-      }
-    }
-    // The rune: an S with curled ends.
-    const line = [];
-    for (let t = 0; t <= 1; t += 0.02) line.push([20 - Math.sin(t * Math.PI * 2) * (5 + Math.sin(turn)), 19 + t * 20]);
-    for (let t = 0; t <= 1; t += 0.1) line.push([20 + t * 4, 19 - Math.sin(t * Math.PI) * 2 + t * 2], [20 - t * 4, 39 + Math.sin(t * Math.PI) * 2 - t * 2]);
-    for (const [grow, color] of [[2, '#7a3fd6'], [1, '#c98bff'], [0, '#f6e6ff']]) {
-      for (const [x, y] of line) box(Math.round(x) - (grow ? 1 : 0), Math.round(y) - (grow === 2 ? 1 : 0), grow + 1, grow + 1, color);
-    }
-    frames.push(c);
+  const c = makeCanvas(40, 48);
+  const ctx = c.getContext('2d');
+  const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  // Small spikes around the crown.
+  for (const [x, y] of [[8, 5], [14, 1], [20, 0], [26, 1], [32, 5]]) {
+    box(x - 2, y, 5, 6, '#1a1423');
+    box(x - 1, y + 1, 3, 5, stone.light);
   }
-  return frames;
+  disc(ctx, 20, 20, 17, '#1a1423');
+  ctx.fillRect(2, 20, 37, 28);
+  disc(ctx, 20, 20, 16, stone.mid);
+  ctx.fillRect(3, 20, 35, 27);
+  box(3, 20, 1, 27, stone.light);
+  box(31, 20, 1, 27, stone.light);
+  for (let y = 22; y < 47; y += 6) {
+    box(3, y, 6, 1, stone.dark);
+    box(32, y + 2, 6, 1, stone.dark);
+  }
+  ctx.fillStyle = stone.dark;
+  for (let a = 1; a < 7; a++) {
+    const t = Math.PI + (a / 7) * Math.PI;
+    for (let r = 12; r < 17; r++) ctx.fillRect(Math.round(20 + Math.cos(t) * r), Math.round(20 + Math.sin(t) * r), 1, 1);
+  }
+  disc(ctx, 20, 20, 11, '#1a1423');
+  ctx.fillRect(9, 20, 23, 28);
+  disc(ctx, 20, 20, 10, inside[0]);
+  ctx.fillRect(10, 20, 21, 28);
+  const turn = (f / 12) * Math.PI * 2;
+  for (let y = 11; y < 48; y++) {
+    for (let x = 10; x < 31; x++) {
+      if (y < 20 && (x - 20) ** 2 + (y - 20) ** 2 > 100) continue;
+      const near = Math.hypot((x - 20) / 9, (y - 29) / 17) + Math.sin(turn + y * 0.5 + x * 0.3) * 0.12;
+      if (near < 0.9) box(x, y, 1, 1, inside[near < 0.55 ? 2 : 1]);
+    }
+  }
+  // The rune: an S with curled ends.
+  const line = [];
+  for (let t = 0; t <= 1; t += 0.02) line.push([20 - Math.sin(t * Math.PI * 2) * (5 + Math.sin(turn)), 19 + t * 20]);
+  for (let t = 0; t <= 1; t += 0.1) line.push([20 + t * 4, 19 - Math.sin(t * Math.PI) * 2 + t * 2], [20 - t * 4, 39 + Math.sin(t * Math.PI) * 2 - t * 2]);
+  for (const [grow, color] of [[2, '#7a3fd6'], [1, '#c98bff'], [0, '#f6e6ff']]) {
+    for (const [x, y] of line) box(Math.round(x) - (grow ? 1 : 0), Math.round(y) - (grow === 2 ? 1 : 0), grow + 1, grow + 1, color);
+  }
+  return c;
 }
 
 function lantern(lit) {
@@ -137,20 +133,27 @@ function lantern(lit) {
   return c;
 }
 
+/** The poses of a figure, each drawn when first needed. */
+function poses(draw, plain) {
+  const frame = (pose) => () => {
+    const views = lazy({
+      right: () => draw(pose),
+      left: () => mirror(views.right),
+      flashRight: () => tint(views.right, '#ffffff'),
+      flashLeft: () => tint(views.left, '#ffffff'),
+    }, plain);
+    return views;
+  };
+  return lazy({ idle: frame('stand'), blink: frame('blink'), jump: frame('jump'), fall: frame('fall') }, {
+    run: lazy([frame('run1'), frame('run2'), frame('run3'), frame('run4')]),
+  });
+}
+
 /** Every pose of a hero. `kind` picks the figure, `colors` replaces parts of its palette. */
 export function heroSprites(kind = 'warrior', colors = {}) {
   const art = HERO_ART[kind];
   const palette = { ...HERO_COLORS, ...art.colors, ...colors };
-  const frame = (pose) => {
-    const right = paint(art.frames[pose], palette);
-    const left = mirror(right);
-    return { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff') };
-  };
-  return {
-    idle: frame('stand'), blink: frame('blink'),
-    run: [frame('run1'), frame('run2'), frame('run3'), frame('run4')],
-    jump: frame('jump'), fall: frame('fall'),
-  };
+  return poses((pose) => paint(art.frames[pose], palette));
 }
 
 /** A monster standing tall and slightly squashed; it breathes by switching between the two. */
@@ -279,25 +282,9 @@ function armedFrame(kind, weapon, armorId, pose, step) {
   return image;
 }
 
-/** Same shape as heroSprites, for a hero in their gear; poses are drawn when first needed. */
-export function gearSprites(kind, weapon, armor, step) {
-  const made = {};
-  const frame = (pose) => {
-    if (!made[pose]) {
-      const right = armedFrame(kind, weapon, armor, pose, step);
-      const left = mirror(right);
-      made[pose] = { right, left, flashRight: tint(right, '#ffffff'), flashLeft: tint(left, '#ffffff'), padX: ARMED_PAD, padY: ARMED_PAD, mirrorX: ARMED_PAD + 5 };
-    }
-    return made[pose];
-  };
-  return {
-    get idle() { return frame('stand'); },
-    get blink() { return frame('blink'); },
-    get jump() { return frame('jump'); },
-    get fall() { return frame('fall'); },
-    run: { get 0() { return frame('run1'); }, get 1() { return frame('run2'); }, get 2() { return frame('run3'); }, get 3() { return frame('run4'); } },
-  };
-}
+/** Same shape as heroSprites, for a hero in their gear. */
+export const gearSprites = (kind, weapon, armor, step) =>
+  poses((pose) => armedFrame(kind, weapon, armor, pose, step), { padX: ARMED_PAD, padY: ARMED_PAD, mirrorX: ARMED_PAD + 5 });
 
 export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
 
@@ -314,15 +301,15 @@ function classicSlime(kind) {
   return { tall: box(tall, tall.width, tall.height), wide: box(wide, wide.width, wide.height), flat: box(wide, 16, 4) };
 }
 
-export function createSprites() {
-  const coins = COIN.map((rows) => paint(rows, COIN_COLORS));
-  return {
-    hero: heroSprites(),
-    slime: classicSlime('slime'),
-    shade: classicSlime('shade'),
-    coin: [coins[0], coins[1], coins[2], mirror(coins[1])],
-    portal: portalFrames(),
-    lanternOff: lantern(false),
-    lanternOn: lantern(true),
-  };
-}
+export const createSprites = () => lazy({
+  hero: () => heroSprites(),
+  slime: () => classicSlime('slime'),
+  shade: () => classicSlime('shade'),
+  coin: () => {
+    const coins = COIN.map((rows) => paint(rows, COIN_COLORS));
+    return [coins[0], coins[1], coins[2], mirror(coins[1])];
+  },
+  portal: () => lazy(Array.from({ length: 12 }, (_, f) => () => portalFrame(f))),
+  lanternOff: () => lantern(false),
+  lanternOn: () => lantern(true),
+});

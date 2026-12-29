@@ -8,6 +8,7 @@ export class Particles {
   constructor() {
     this.items = Array.from({ length: POOL }, () => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, g: 0, size: 1, color: '' }));
     this.next = 0;
+    this.few = false; // low power: a third of the sparks
     this.labels = Array.from({ length: LABELS }, () => ({ life: 0, x: 0, y: 0, img: null }));
     this.nextLabel = 0;
     this.images = { 10: pointsLabel('+10', '#ffe27a'), 50: pointsLabel('+50', '#b4f070'), 80: pointsLabel('+80', '#d9b8ff') };
@@ -19,7 +20,8 @@ export class Particles {
   }
 
   burst(x, y, count, colors, { speed = 70, gravity = 260, life = 0.5, up = 30 } = {}) {
-    for (let i = 0; i < count; i++) {
+    const n = this.few ? Math.ceil(count / 3) : count;
+    for (let i = 0; i < n; i++) {
       const p = this.items[this.next];
       this.next = (this.next + 1) % POOL;
       const a = Math.random() * Math.PI * 2;

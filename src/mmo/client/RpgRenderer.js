@@ -1,6 +1,5 @@
 import { Renderer } from '../../render/Renderer.js';
 import { gearSprites, hatRise, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
-import { housePicture } from '../../render/TileArt.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -15,8 +14,7 @@ export class RpgRenderer extends Renderer {
     this.heroes = {};
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
     this.geared = {};
-    this.monsters = {};
-    for (const id of Object.keys(MONSTERS)) this.monsters[id] = monsterSprites(id);
+    this.monsters = {}; // drawn when first met
   }
 
   /** view: { map, me, players, mobs, npcMark(id) } */
@@ -25,8 +23,6 @@ export class RpgRenderer extends Renderer {
     this.effects.length = 0;
     this.labels.length = 0;
     this.setWorld({ level: view.map.level });
-    const ctx = this.tiles.getContext('2d');
-    for (const col of view.map.def.houses ?? []) ctx.drawImage(housePicture(col % 4), col * 16 - 9, 15 * 16 - 67);
   }
 
   label(text, x, y, color, life = 0.9) {
@@ -57,7 +53,7 @@ export class RpgRenderer extends Renderer {
       if (l.life > 0) ctx.drawImage(l.img, Math.round(l.x - l.img.width / 2) - cam.drawX, Math.round(l.y) - cam.drawY);
     }
     this.labels = this.labels.filter((l) => l.life > 0);
-    this.drawMotes();
+    if (!this.low) this.drawMotes();
     if (this.iris < 1 && view.me) this.drawIris(view.me);
   }
 
@@ -101,7 +97,7 @@ export class RpgRenderer extends Renderer {
     const scale = def.scale ?? 1;
     if (!this.onScreen(m.x - 20, 40 + 16 * scale)) return;
     const { ctx, camera: cam } = this;
-    const set = this.monsters[m.kind];
+    const set = (this.monsters[m.kind] ??= monsterSprites(m.kind));
     const img = m.flat ? set.wide : Math.floor(this.time * 4 + m.id) % 2 ? set.tall : set.wide;
     // Squashed flat when beaten.
     const w = m.flat ? Math.round(img.width * 1.2) : img.width;

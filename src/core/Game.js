@@ -6,10 +6,10 @@ import { Menu } from '../ui/Menu.js';
 import { Audio } from './Audio.js';
 import { Camera } from './Camera.js';
 import { Input } from './Input.js';
+import { Pace } from './Pace.js';
 import { loadSave, writeSave } from './Storage.js';
 import { World } from './World.js';
 
-const MAX_FRAME = 0.05; // after a stall, slow down rather than jump ahead
 const IRIS_TIME = 0.55;
 
 const BURSTS = {
@@ -29,6 +29,7 @@ const BURSTS = {
 export class Game {
   constructor({ canvas, hud, touch, menus }) {
     this.save = loadSave();
+    this.pace = new Pace(this.save);
     this.audio = new Audio(this.save);
     this.input = new Input(touch);
     this.camera = new Camera();
@@ -47,7 +48,6 @@ export class Game {
     this.state = 'menu'; // menu | playing | paused | ended
     this.levelIndex = 0;
     this.startScore = 0;
-    this.last = 0;
     this.frame = this.frame.bind(this);
 
     this.bindWindow();
@@ -216,8 +216,9 @@ export class Game {
 
   frame(now) {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(MAX_FRAME, Math.max(0, (now - this.last) / 1000));
-    this.last = now;
+    const dt = this.pace.next(now, this.state === 'playing' ? Infinity : this.state === 'paused' ? 20 : 30);
+    if (dt === null) return;
+    this.renderer.low = this.particles.few = this.pace.low;
     this.update(dt);
     this.renderer.draw(this.state === 'paused' ? 0 : dt, this.state !== 'menu');
   }

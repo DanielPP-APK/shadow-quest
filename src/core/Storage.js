@@ -1,5 +1,5 @@
 const KEY = 'shadow-quest';
-const DEFAULTS = { music: true, sfx: true, best: 0 };
+const DEFAULTS = { music: true, sfx: true, best: 0, fps: 60, power: 'auto' };
 
 /** Settings and best score. Falls back to memory when storage is blocked. */
 export function loadSave() {

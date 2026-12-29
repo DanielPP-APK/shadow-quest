@@ -17,7 +17,11 @@ export class Renderer {
     this.time = 0;
     this.iris = 1; // 0 = black, 1 = fully open
     this.motes = Array.from({ length: MOTES }, (_, i) => ({ x: (i * 97) % 600, y: (i * 53) % 260, seed: i * 1.7 }));
+    this.low = false; // low power: leave out decoration that moves
+    this.sprites = createSprites();
     this.themes = {}; // art is built once per theme
+    this.maps = new Map(); // level -> its picture, for this one and the prepared ones
+    this.jobs = new Map(); // level -> drawing work still to do
   }
 
   /** Fit the window using whole device pixels per game pixel, so art stays sharp. */
@@ -40,12 +44,40 @@ export class Renderer {
   }
 
   setWorld(world) {
+    const { level } = world;
+    const before = this.world?.level;
     this.world = world;
-    const name = world.level.theme;
-    const theme = THEMES[name];
-    this.art = this.themes[name] ??= { theme, sprites: createSprites(), background: new Background(theme) };
+    if (!this.maps.has(level)) for (const _ of this.jobs.get(level) ?? this.build(level));
+    this.jobs.clear();
+    // Each picture takes several megabytes: keep this one and the last, for the way back.
+    for (const old of this.maps.keys()) if (old !== level && old !== before) this.maps.delete(old);
+    this.art = this.themes[level.theme];
     this.art.background.resize(this.camera.w, this.camera.h);
-    this.tiles = renderLevel(world.level, theme);
+    this.tiles = this.maps.get(level);
+  }
+
+  *build(level) {
+    const theme = THEMES[level.theme];
+    if (!this.themes[level.theme]) {
+      const background = new Background(theme);
+      yield* background.build();
+      this.themes[level.theme] = { theme, background, sprites: this.sprites };
+    }
+    this.maps.set(level, yield* renderLevel(level, theme));
+  }
+
+  /** Levels that may come next: `work` draws them a little at a time. */
+  prepare(levels) {
+    for (const level of levels) if (!this.maps.has(level)) this.jobs.set(level, this.build(level));
+  }
+
+  work(ms) {
+    if (!this.jobs.size) return;
+    const end = performance.now() + ms;
+    for (const [level, job] of this.jobs) {
+      while (!job.next().done) if (performance.now() >= end) return;
+      this.jobs.delete(level);
+    }
   }
 
   draw(dt, showPlayer) {
@@ -63,7 +95,7 @@ export class Renderer {
     this.drawEnemies(world, sprites);
     if (showPlayer) this.drawPlayer(world.player, sprites.hero);
     this.particles.draw(ctx, cam);
-    this.drawMotes();
+    if (!this.low) this.drawMotes();
     if (this.iris < 1) this.drawIris(world.player);
   }
 

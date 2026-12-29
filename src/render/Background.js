@@ -23,8 +23,8 @@ function conifer(ctx, x, base, height, color, light) {
   }
 }
 
-/** Draw something three times so it wraps around the tile edge. */
-const wrap = (x, draw) => [x - W, x, x + W].forEach(draw);
+/** Draw something again past the tile edge, where it is near one, so that it wraps around. */
+const wrap = (x, draw) => [x - W, x, x + W].filter((at) => at > -70 && at < W + 70).forEach(draw);
 
 /** Pointed mountains, lit from the left, with snow on top where the theme has it. */
 function mountainLayer(theme) {
@@ -60,7 +60,7 @@ function mountainLayer(theme) {
   return c;
 }
 
-function treeLayer(color, light, { count, min, max, seed, floor }) {
+function* treeLayer(color, light, { count, min, max, seed, floor }) {
   const c = makeCanvas(W, max + floor);
   const ctx = c.getContext('2d');
   const rnd = seeded(seed);
@@ -69,10 +69,13 @@ function treeLayer(color, light, { count, min, max, seed, floor }) {
     trees.push({ x: Math.round(((i + rnd() * 0.8) / count) * W), h: min + rnd() * (max - min) });
   }
   trees.sort((a, b) => b.h - a.h);
-  for (const t of trees) wrap(t.x, (x) => conifer(ctx, x, max + 6, t.h, color, light));
+  for (const t of trees) {
+    wrap(t.x, (x) => conifer(ctx, x, max + 6, t.h, color, light));
+    yield;
+  }
   ctx.fillStyle = color;
   ctx.fillRect(0, max, W, floor);
-  for (let x = 0; x < W; x += 9) wrap(x, (xx) => disc(ctx, xx, max + 2, 4 + Math.floor(rnd() * 5), color));
+  for (let x = 0; x < W; x += 9) for (const at of [x - W, x, x + W]) disc(ctx, at, max + 2, 4 + Math.floor(rnd() * 5), color);
   return c;
 }
 
@@ -178,16 +181,27 @@ function caveLayer(theme) {
 export class Background {
   constructor(theme) {
     this.theme = theme;
+    this.layers = [];
+  }
+
+  /** Draws the layers one by one; each step is short, so it can be spread over several frames. */
+  *build() {
+    const { theme } = this;
     // drift: horizontal parallax. lift: height of the layer above the ground line.
-    this.layers = [
-      { img: mountainLayer(theme), drift: 0.12, lift: 148, fill: theme.hills },
-      { img: treeLayer(theme.far, theme.farLight, { count: 26, min: 40, max: 80, seed: 3, floor: 20 }), drift: 0.25, lift: 104, fill: theme.far },
-      { img: treeLayer(theme.mid, theme.midLight, { count: 17, min: 55, max: 108, seed: 8, floor: 20 }), drift: 0.42, lift: 106, fill: theme.mid },
-      { img: treeLayer(theme.near, theme.nearLight, { count: 9, min: 24, max: 74, seed: 21, floor: 20 }), drift: 0.6, lift: 54, fill: theme.near },
-    ];
+    this.layers.push({ img: mountainLayer(theme), drift: 0.12, lift: 148, fill: theme.hills });
+    yield;
+    for (const [name, shape, drift, lift] of [
+      ['far', { count: 26, min: 40, max: 80, seed: 3, floor: 20 }, 0.25, 104],
+      ['mid', { count: 17, min: 55, max: 108, seed: 8, floor: 20 }, 0.42, 106],
+      ['near', { count: 9, min: 24, max: 74, seed: 21, floor: 20 }, 0.6, 54],
+    ]) {
+      this.layers.push({ img: yield* treeLayer(theme[name], theme[`${name}Light`], shape), drift, lift, fill: theme[name] });
+    }
     this.clouds = cloudLayer(theme, HIGH_CLOUDS, 50);
-    this.lowClouds = theme.cave ? null : cloudLayer(theme, LOW_CLOUDS, 40);
-    this.cave = theme.cave ? caveLayer(theme) : null;
+    yield;
+    if (theme.cave) this.cave = caveLayer(theme);
+    else this.lowClouds = cloudLayer(theme, LOW_CLOUDS, 40);
+    yield;
   }
 
   /** The sky depends on the view size, so it is rebuilt on resize. */

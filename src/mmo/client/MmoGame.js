@@ -1,6 +1,7 @@
 import { Audio } from '../../core/Audio.js';
 import { Camera } from '../../core/Camera.js';
 import { Input } from '../../core/Input.js';
+import { Pace } from '../../core/Pace.js';
 import { loadSave, writeSave } from '../../core/Storage.js';
 import { overlaps } from '../../core/Physics.js';
 import { Player } from '../../entities/Player.js';
@@ -15,7 +16,6 @@ import { OnlineLink } from '../net/OnlineLink.js';
 import { RpgRenderer } from './RpgRenderer.js';
 import { Ui } from './Ui.js';
 
-const MAX_FRAME = 0.05;
 const STEP = 1 / 120;
 const MOVE_EVERY = 0.1;
 const SWING = 0.22;
@@ -31,6 +31,7 @@ export const questReady = (c, id) => id in c.quests.active && c.quests.active[id
 export class MmoGame {
   constructor({ canvas, hud, touch, menus }) {
     this.save = loadSave();
+    this.pace = new Pace(this.save, () => this.ui.toast('This computer is a bit slow, so low power is on. You can change it in Settings.'));
     this.audio = new Audio(this.save);
     this.input = new Input(touch);
     this.touch = touch;
@@ -41,7 +42,6 @@ export class MmoGame {
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.link = null;
     this.sheet = null; // the latest character sheet from the world
-    this.last = 0;
     this.time = 0;
     this.cooldowns = {};
     this.held = new Set();
@@ -80,6 +80,7 @@ export class MmoGame {
     this.party = [];
     this.view = { map: getZone('greenwood'), me: null, players: new Map(), mobs: new Map() };
     this.renderer.setView(this.view);
+    this.renderer.prepare([getZone('town').level]);
     this.renderer.iris = 1;
     this.particles.clear();
     this.audio.duck(false);
@@ -119,11 +120,11 @@ export class MmoGame {
 
   send(msg) { this.link?.send(msg); }
 
-  setOption(key, on) {
-    this.save[key] = on;
+  setOption(key, value) {
+    this.save[key] = value;
     writeSave(this.save);
-    if (key === 'music') this.audio.setMusic(on);
-    else this.audio.setSfx(on);
+    if (key === 'music') this.audio.setMusic(value);
+    else if (key === 'sfx') this.audio.setSfx(value);
   }
 
   // --- Messages from the world --------------------------------------------------
@@ -180,6 +181,7 @@ export class MmoGame {
     this.view = { map, me, players: new Map(), mobs: new Map(), level: me.level, party: new Set(this.party.map((m) => m.name)), npcMark: (id) => this.npcMark(id) };
     this.world = { level: map.level, platforms: [], emit: (type, x, y) => this.moved(type, x, y) };
     this.renderer.setView(this.view);
+    this.renderer.prepare(map.portals.map((p) => getZone(p.to).level));
     this.particles.clear();
     this.camera.snapTo(me, map.level);
     this.renderer.iris = 0;
@@ -394,13 +396,16 @@ export class MmoGame {
 
   frame(now) {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(MAX_FRAME, Math.max(0, (now - this.last) / 1000));
-    this.last = now;
+    // Menus need few frames, and a paused world even fewer.
+    const dt = this.pace.next(now, this.link?.paused ? 20 : this.ui.current ? 30 : Infinity);
+    if (dt === null) return;
+    this.renderer.low = this.particles.few = this.pace.low;
     this.time += dt;
     this.particles.update(dt);
     if (this.view.me) this.updatePlay(dt);
     else this.pan();
     this.renderer.draw(dt);
+    this.renderer.work(2);
     this.ui.frame(dt);
   }
 

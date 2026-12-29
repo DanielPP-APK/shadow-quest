@@ -638,7 +638,21 @@ export class Ui {
       }, { role: 'switch', 'aria-checked': String(this.game.save[key]) });
       return el;
     };
-    return this.panel('Settings', this.menu(toggle('music', 'Music'), toggle('sfx', 'Sound effects'), this.pick('Back', () => this.screen(this.game.playing ? 'pause' : 'title'))));
+    /** A button that steps through a few choices. */
+    const choice = (key, label, options) => {
+      const text = () => options.find(([value]) => value === this.game.save[key])?.[1] ?? options[0][1];
+      const state = h('span', { class: 'state' }, text());
+      return button([label, state], () => {
+        const at = options.findIndex(([value]) => value === this.game.save[key]);
+        this.game.setOption(key, options[(at + 1) % options.length][0]);
+        state.textContent = text();
+        this.game.audio.play('select');
+      });
+    };
+    return this.panel('Settings', this.menu(toggle('music', 'Music'), toggle('sfx', 'Sound effects'),
+      choice('fps', 'Frames per second', [[60, '60'], [0, 'Full'], [30, '30']]),
+      choice('power', 'Low power', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]),
+      this.pick('Back', () => this.screen(this.game.playing ? 'pause' : 'title'))));
   }
 
   helpPage() {

@@ -8,17 +8,18 @@ const EXTRA_ROWS = 10;
 
 const houses = [];
 /** A house of 90 by 67 pixels. roof: 0 red, 1 blue, 2 green, 3 purple. */
-export const housePicture = (roof) => (houses[roof] ??= paint(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...HOUSE_ART.roofs[roof] }));
+const housePicture = (roof) => (houses[roof] ??= paint(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...HOUSE_ART.roofs[roof] }));
 
 const painted = (art) => paint(art.rows, art.colors);
 
-/** Pre-renders all static tiles and scenery of a level into one image. */
-export function renderLevel(level, theme) {
+/** Draws all static tiles and scenery of a level into one image, in short steps. */
+export function* renderLevel(level, theme) {
   const canvas = makeCanvas(level.width, (ROWS + EXTRA_ROWS) * TILE);
   const ctx = canvas.getContext('2d');
   const rnd = seeded(level.cols * 7 + 1);
   const soil = painted(GROUND_ART[level.theme]);
-  drawScenery(ctx, level, theme, rnd);
+  yield;
+  yield* drawScenery(ctx, level, theme, rnd);
   if (theme.platform) drawLegs(ctx, level, theme);
   for (let row = 0; row < ROWS + EXTRA_ROWS; row++) {
     for (let col = 0; col < level.cols; col++) {
@@ -27,9 +28,11 @@ export function renderLevel(level, theme) {
       else if (type === BLOCK) block(ctx, theme, col, row);
       else if (type === ONE_WAY) plank(ctx, level, theme, col, row);
       else if (type === SPIKE) spikes(ctx, col * TILE, row * TILE, 1, theme);
+      if (type && col % 40 === 39) yield;
     }
   }
   drawGrass(ctx, level, theme, rnd);
+  for (const col of level.houses) ctx.drawImage(housePicture(col % 4), col * TILE - 9, 15 * TILE - 67);
   return canvas;
 }
 
@@ -199,7 +202,7 @@ export function trapBase(ctx, x, y) {
   for (let i = 2; i < TILE; i += 5) ctx.fillRect(x + i, y + 16, 2, 1);
 }
 
-function drawScenery(ctx, level, theme, rnd) {
+function* drawScenery(ctx, level, theme, rnd) {
   const trunk = painted(TREE_ART[level.theme]);
   const shrub = bushPicture(trunk, TREE_ART[level.theme]);
   // Trees, bushes and smaller things stand only on wide flat ground.
@@ -222,6 +225,7 @@ function drawScenery(ctx, level, theme, rnd) {
         PROPS[theme.props](ctx, x, y, theme, rnd);
         col += 4 + Math.floor(rnd() * 2);
       }
+      yield;
     } else col++;
   }
 }

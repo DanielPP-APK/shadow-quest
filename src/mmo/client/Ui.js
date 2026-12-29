@@ -1,4 +1,4 @@
-import { coinImage, heroPortrait, itemPicture, townPortrait } from '../../render/Sprites.js';
+import { coinImage, heroPicture, itemPicture, townPortrait } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { ITEMS, RARITIES, SHOPS, forClass, isStack, sellPrice } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -564,7 +564,7 @@ export class Ui {
     let cls = 'warrior';
     const error = h('p', { class: 'error', role: 'alert' });
     const name = h('input', { type: 'text', id: 'hero-name', maxlength: '12', autocomplete: 'off', spellcheck: 'false', autofocus: '' });
-    const cards = Object.entries(CLASSES).map(([id, c]) => button([h('img', { class: 'px', alt: '', src: heroPortrait(id).toDataURL() }), h('b', {}, c.name), h('small', {}, c.blurb)], () => {
+    const cards = Object.entries(CLASSES).map(([id, c]) => button([h('img', { class: 'px', alt: '', src: heroPicture(id).toDataURL() }), h('b', {}, c.name), h('small', {}, c.blurb)], () => {
       cls = id;
       cards.forEach((el, i) => el.setAttribute('aria-pressed', String(Object.keys(CLASSES)[i] === id)));
     }, { 'aria-pressed': String(id === cls) }));

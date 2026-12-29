@@ -12,7 +12,6 @@ export class RpgRenderer extends Renderer {
     this.effects = [];
     this.labels = [];
     this.heroes = {};
-    for (const [id, cls] of Object.entries(CLASSES)) this.heroes[id] = heroSprites(id);
     for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
     this.geared = {};
     this.monsters = {};
@@ -193,7 +192,6 @@ export class RpgRenderer extends Renderer {
 
   /** The hero's pictures in the armor and with the weapon they use, at the current step of a swing. */
   lookOf(p) {
-    if (!p.weapon && !p.armor) return this.heroes[p.cls];
     const step = p.weapon && p.swing > 0 ? 1 + Math.min(SWING_STEPS - 1, Math.max(0, Math.floor((1 - p.swing / 0.22) * SWING_STEPS))) : 0;
     const key = `${p.cls} ${p.weapon} ${p.armor} ${step}`;
     return (this.geared[key] ??= gearSprites(p.cls, p.weapon, p.armor, step));

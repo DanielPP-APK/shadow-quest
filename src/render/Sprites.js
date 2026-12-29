@@ -1,4 +1,5 @@
 import { ARMOR_ART } from './ArmorArt.js';
+import { HAIR_ART } from './HairArt.js';
 import { HAT_ART } from './HatArt.js';
 import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
@@ -157,9 +158,6 @@ export function heroSprites(kind = 'warrior', colors = {}) {
   };
 }
 
-/** The large picture of a hero, for menus. */
-export const heroPortrait = (kind) => paint(HERO_ART[kind].portrait, { ...HERO_COLORS, ...HERO_ART[kind].colors });
-
 /** A monster standing tall and slightly squashed; it breathes by switching between the two. */
 export function monsterSprites(kind) {
   const { rows, colors } = MONSTER_ART[kind];
@@ -168,6 +166,13 @@ export function monsterSprites(kind) {
   const cut = rows.length - 2 - squash;
   const tall = paint(rows, colors);
   return { tall, wide: paint([...rows.slice(0, cut), ...rows.slice(cut + squash)], colors) };
+}
+
+/** A new hero with their first weapon, cropped for the class cards. */
+export function heroPicture(kind) {
+  const c = makeCanvas(30, 30);
+  c.getContext('2d').drawImage(gearSprites(kind, `${kind}_w1`, null, 0).idle.right, 1 - ARMED_PAD, 6 - ARMED_PAD);
+  return c;
 }
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -190,7 +195,7 @@ export const SWING_STEPS = 5;
 /** One pose in armor, without its front arm when `cutArm` is set. Palette letters y and Y are the gloves. */
 function dressed(kind, pose, armor, palette, cutArm) {
   const rows = HERO_ART[kind].frames[pose].map((row, y) => {
-    if (y < 11) return armor.cloth ? bareHead(row, y) : row;
+    if (y < 11) return bareHead(row, y);
     // Hands sit below the chin, except the raised ones of a fall.
     let line = y > 12 || (pose === 'fall' && y > 10) ? row.replaceAll('s', 'y').replaceAll('S', 'Y') : row;
     if (cutArm && y < 17) {
@@ -213,10 +218,9 @@ function bareHead(row, y) {
   return back ? `${'.'.repeat(back)}k${line.slice(back + 1)}` : line;
 }
 
-/** Draws the hat of an armor; the band or plume takes the class colour. */
-function putHat(image, id, palette, dx, dy) {
-  const hat = HAT_ART[id];
-  if (!hat) return;
+/** Draws the hat of an armor, or the hero's hair; the band or plume takes the class colour. */
+function putHat(image, kind, id, palette, dx, dy) {
+  const hat = HAT_ART[id] ?? { ...HAIR_ART[kind], colors: { h: palette.h, H: palette.H, j: palette.j, l: HAIR_ART[kind].shine } };
   image.getContext('2d').drawImage(paint(hat.rows.map((r) => r.padEnd(18, '.')), { k: palette.k, c: palette.r, C: palette.R, ...hat.colors }), dx, dy + hat.top);
 }
 
@@ -245,7 +249,7 @@ function armedFrame(kind, weapon, armorId, pose, step) {
     mark(image, armor.pads?.front);
     const padded = makeCanvas(23 + ARMED_PAD * 2, 23 + ARMED_PAD * 2);
     padded.getContext('2d').drawImage(image, ARMED_PAD, ARMED_PAD);
-    putHat(padded, armorId, palette, ARMED_PAD, ARMED_PAD);
+    putHat(padded, kind, armorId, palette, ARMED_PAD, ARMED_PAD);
     return padded;
   }
   const [colors, ...held] = HELD_ART[weapon];
@@ -274,7 +278,7 @@ function armedFrame(kind, weapon, armorId, pose, step) {
   for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
   ctx.drawImage(packed([colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
   ctx.drawImage(dressed(kind, pose, armor, palette, true), ARMED_PAD, ARMED_PAD);
-  putHat(image, armorId, palette, ARMED_PAD, ARMED_PAD);
+  putHat(image, kind, armorId, palette, ARMED_PAD, ARMED_PAD);
   for (const [x, y, color] of cells) dot(x, y, color);
   mark(image, armor.pads?.front, ARMED_PAD, ARMED_PAD);
   return image;

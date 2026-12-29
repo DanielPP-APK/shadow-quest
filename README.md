@@ -1,6 +1,6 @@
 # Shadow Quest
 
-A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through four areas and face the Slime King, alone or with other players. The original two-level platformer is still here under "Classic levels".
+A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through seven areas and face the Slime King and the Shadow Emperor, alone or with other players. The original two-level platformer is still here under "Classic levels".
 
 Built with HTML5 Canvas, plain JavaScript and Vite, without a game engine. Solo play needs no server and saves in the browser. The online world is a small Cloudflare Worker with one Durable Object. All art and audio is original and generated in code; the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
 
@@ -37,8 +37,8 @@ Open the address Vite prints. Opening `index.html` straight from disk does not w
 
 ## Online game
 
-- Classes: warrior, mage and healer, each with four skills. The highest level is 20.
-- Nine quests, shops, equipment and drops. Areas open at levels 1, 4, 8 and 12.
+- Classes: warrior, mage and healer, each with four skills. The highest level is 30.
+- 21 quests, 12 bosses, 13 other monsters and 56 items, 27 of them weapons. Areas open at levels 1, 4, 8, 12, 16, 20 and 24.
 - Online only: chat, parties of up to four, trading, guilds of up to 30, and golden slime events.
 - There are no passwords. Each online hero has a secret key, kept in the browser that made it. Copy it under Online world > "Move or delete a hero" to play elsewhere. A lost key cannot be recovered.
 - The server decides fights, loot, gold and trades, and rejects impossible movement. It stores the hero, its guild and a hash of the key.

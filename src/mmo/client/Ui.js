@@ -203,7 +203,8 @@ export class Ui {
     if (this.prompt.textContent !== text) this.prompt.textContent = text;
     this.prompt.hidden = !text;
     this.drawMap();
-    const boss = [...game.view.mobs.values()].find((m) => MONSTERS[m.kind].boss && Math.abs(m.x - game.view.me.x) < 320);
+    const boss = [...game.view.mobs.values()].filter((m) => MONSTERS[m.kind].boss && Math.abs(m.x - game.view.me.x) < 320)
+      .sort((a, b) => Math.abs(a.x - game.view.me.x) - Math.abs(b.x - game.view.me.x))[0];
     this.bossBox.hidden = !boss;
     if (boss) {
       this.bossName.textContent = `${MONSTERS[boss.kind].name}, level ${MONSTERS[boss.kind].level}`;
@@ -340,7 +341,7 @@ export class Ui {
     const { c } = game.sheet;
     const trading = Boolean(game.trade);
     return ['Bag', [c.bag, c.level, trading], () => [
-      h('p', { class: 'note' }, `${c.bag.length} of ${BAG_SIZE} places used. Sell things to Smith Bram or Herbalist Ivy.`),
+      h('p', { class: 'note' }, `${c.bag.length} of ${BAG_SIZE} places used. Any shopkeeper buys what you do not need.`),
       h('ul', { class: 'list' }, c.bag.map(({ id, n }) => this.row([itemName(id), n > 1 && ` x${n}`], itemStats(id),
         !trading && ITEMS[id].slot === 'use' && button('Use', () => game.send({ t: 'use', id }), { class: 'small' }),
         !trading && canEquip(c, id) && button('Equip', () => game.send({ t: 'equip', id }), { class: 'small' })))),
@@ -371,7 +372,7 @@ export class Ui {
         return h('article', {}, h('h3', {}, q.name), h('p', {}, q.text), h('p', { class: 'goal' }, questReady(c, id) ? `Return to ${NPCS[q.turnIn ?? q.giver].name}` : goalText(q, n)));
       }),
       next && h('p', {}, `${NPCS[next.giver].name} has work for you.`),
-      !next && !Object.keys(c.quests.active).length && h('p', {}, 'You have finished every quest. The King still returns to his hall, and golden slimes still roam.'),
+      !next && !Object.keys(c.quests.active).length && h('p', {}, 'You have finished every quest. The bosses still return, and golden slimes still roam.'),
       c.quests.done.length > 0 && h('p', { class: 'note' }, `Finished: ${c.quests.done.map((id) => QUEST[id].name).join(', ')}`),
     ]];
   }

@@ -27,6 +27,6 @@ for (const [id, def] of Object.entries(ZONES)) {
     for (const o of [...z.portals, ...z.npcs, ...z.homes]) assert.ok(o.y > 0 && Number.isFinite(o.x), JSON.stringify(o));
     for (const p of z.portals) assert.ok(ZONES[p.to]);
     for (const n of z.npcs) assert.ok(NPCS[n.id]);
-    assert.equal(z.homes.length, def.mobs.reduce((s, m) => s + m[1], 0) + (def.boss ? 1 : 0));
+    assert.equal(z.homes.length, def.mobs.reduce((s, m) => s + m[1], 0) + (def.bosses?.length ?? 0));
   });
 }

@@ -15,6 +15,7 @@ const isles = () => land('.......===...===', `####${dots(15)}####`);
 const hill = () => land('......####......\n...##########...', hash(16));
 const spikes = () => land('......^^......', hash(14));
 
+/** bosses: [kind, number of the piece it guards, counted from 0]. */
 export const ZONES = {
   town: {
     name: 'Hollowbrook', theme: 'day', music: 'day', minLevel: 1, safe: true, east: 'greenwood',
@@ -23,23 +24,38 @@ export const ZONES = {
   },
   greenwood: {
     name: 'The Greenwood', theme: 'day', music: 'day', minLevel: 1, west: 'town', east: 'duskfall',
-    chunks: [start(), flat(10), deck(), pit(3), flat(10), hill(), spikes(), tower(), pit(4), deck(), hill(), flat(10), finish()],
-    mobs: [['slime', 9], ['moss', 7]],
+    chunks: [start(), flat(10), deck(), pit(3), flat(10), hill(), spikes(), tower(), pit(4), deck(), hill(), flat(26), finish()],
+    mobs: [['slime', 9], ['moss', 7]], bosses: [['mosshorn', 11]],
   },
   duskfall: {
     name: 'Duskfall Hollow', theme: 'dusk', music: 'dusk', minLevel: 4, west: 'greenwood', east: 'emberwood',
-    chunks: [start(), flat(12), hill(), isles(), tower(), spikes(), pit(4), deck(), isles(), hill(), flat(12), finish()],
-    mobs: [['shade', 9], ['night', 8]], npcs: [['wren', 11]],
+    chunks: [start(), flat(12), hill(), isles(), tower(), spikes(), pit(4), deck(), isles(), hill(), flat(26), finish()],
+    mobs: [['shade', 9], ['night', 8]], bosses: [['duskmaw', 10]], npcs: [['wren', 11]],
   },
   emberwood: {
     name: 'Emberwood', theme: 'ember', music: 'dusk', minLevel: 8, west: 'duskfall', east: 'keep',
-    chunks: [start(), hill(), spikes(), pit(4), tower(), hill(), isles(), deck(), spikes(), flat(10), pit(4), tower(), finish()],
-    mobs: [['ember', 9], ['wraith', 8]],
+    chunks: [start(), hill(), spikes(), pit(4), tower(), hill(), isles(), deck(), spikes(), flat(10), pit(4), tower(), flat(26), finish()],
+    mobs: [['ember', 9], ['wraith', 8]], bosses: [['magma', 12]],
   },
   keep: {
-    name: "King's Hall", theme: 'royal', music: 'dusk', minLevel: 12, west: 'emberwood', east: 'town',
-    chunks: [start(), flat(10), hill(), pit(4), deck(), flat(44), finish()],
-    mobs: [['guard', 5]], boss: ['king', 80],
+    name: "King's Hall", theme: 'royal', music: 'dusk', minLevel: 12, west: 'emberwood', east: 'crystal',
+    chunks: [start(), flat(10), hill(), flat(26), pit(4), deck(), flat(44), finish()],
+    mobs: [['guard', 6]], bosses: [['champion', 3], ['king', 6]],
+  },
+  crystal: {
+    name: 'Crystal Caves', theme: 'crystal', music: 'dusk', minLevel: 16, west: 'keep', east: 'frostpeak',
+    chunks: [start(), flat(12), tower(), pit(4), hill(), flat(28), spikes(), isles(), deck(), hill(), pit(3), flat(36), finish()],
+    mobs: [['crystal', 9], ['gem', 8]], npcs: [['pella', 11]], bosses: [['shardback', 5], ['queen', 11]],
+  },
+  frostpeak: {
+    name: 'Frostpeak', theme: 'frost', music: 'day', minLevel: 20, west: 'crystal', east: 'rift',
+    chunks: [start(), flat(12), hill(), spikes(), deck(), flat(28), isles(), hill(), tower(), pit(4), spikes(), flat(36), finish()],
+    mobs: [['frost', 9], ['ice', 8]], npcs: [['tor', 11]], bosses: [['warden', 5], ['blizzard', 11]],
+  },
+  rift: {
+    name: 'The Shadow Rift', theme: 'rift', music: 'dusk', minLevel: 24, west: 'frostpeak', east: 'town',
+    chunks: [start(), hill(), isles(), spikes(), flat(28), pit(4), tower(), isles(), hill(), spikes(), deck(), flat(44), finish()],
+    mobs: [['void', 9], ['vshade', 8]], bosses: [['sentinel', 4], ['emperor', 11]],
   },
 };
 export const EVENT_ZONES = ['greenwood', 'duskfall', 'emberwood'];
@@ -50,6 +66,8 @@ export const NPCS = {
   ivy: { name: 'Herbalist Ivy', role: 'Potions', hello: 'Drink it fast. Do not ask what is in it.', colors: { r: '#5bb974', R: '#2f7a4a', t: '#e8d9a0', T: '#b5a27a' } },
   odette: { name: 'Clerk Odette', role: 'Guilds', hello: 'Every guild starts with a name and a fee.', colors: { r: '#e8b84a', R: '#a87a1f', t: '#2a4b77', T: '#1b3352' } },
   wren: { name: 'Scout Wren', role: 'Quests', hello: 'Keep your voice down.', colors: { r: '#3a4a82', R: '#232f5a', t: '#4c5796', T: '#2a3670' } },
+  pella: { name: 'Miner Pella', role: 'Quests and gear', hello: 'Mind your head. And your feet. And the walls.', colors: { r: '#e0a04a', R: '#9a6424', t: '#3f7f94', T: '#28566a' } },
+  tor: { name: 'Keeper Tor', role: 'Quests and gear', hello: 'Come in, close the door, keep the snow out.', colors: { r: '#e8f0f8', R: '#a3b8cc', t: '#8a3f3f', T: '#5e2830' } },
 };
 
 const surfaceRow = (level, col) => {
@@ -85,7 +103,11 @@ export function getZone(id) {
   const cols = spawnColumns(level, total);
   // Weaker kinds live nearer to the entrance.
   const homes = def.mobs.flatMap(([kind, n]) => Array(n).fill(kind)).map((kind, i) => ({ kind, x: cols[i] * TILE, y: groundY(level, cols[i]) }));
-  if (def.boss) homes.push({ kind: def.boss[0], x: def.boss[1] * TILE, y: groundY(level, def.boss[1]) });
+  for (const [kind, piece] of def.bosses ?? []) {
+    const width = (chunk) => chunk.map.split('\n').at(-1).length;
+    const col = def.chunks.slice(0, piece).reduce((sum, c) => sum + width(c), 0) + Math.floor(width(def.chunks[piece]) / 2) - 2;
+    homes.push({ kind, x: col * TILE, y: groundY(level, col) });
+  }
   const npcs = (def.npcs ?? []).map(([key, col]) => ({ id: key, x: col * TILE, y: groundY(level, col) }));
   return (cache[id] = {
     id, def, level, portals, homes, npcs,

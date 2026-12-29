@@ -6,7 +6,7 @@ import { ITEMS, SHOPS, STACK, forClass } from '../src/mmo/data/items.js';
 import { MONSTERS } from '../src/mmo/data/monsters.js';
 import { QUESTS } from '../src/mmo/data/quests.js';
 import { ZONES } from '../src/mmo/data/zones.js';
-import { BAG_SIZE, addItem, addXp, countItem, createCharacter, removeItem, reviveCharacter, stats, xpNeed } from '../src/mmo/sim/character.js';
+import { BAG_SIZE, MAX_LEVEL, addItem, addXp, countItem, createCharacter, removeItem, reviveCharacter, stats, xpNeed } from '../src/mmo/sim/character.js';
 
 function setup({ random = () => 0.5 } = {}) {
   const log = [];
@@ -61,13 +61,13 @@ test('levels raise stats and stop at the top', () => {
   assert.equal(c.xp, 1);
   assert.ok(stats(c).atk > before.atk);
   addXp(c, 1e9);
-  assert.equal(c.level, 20);
+  assert.equal(c.level, MAX_LEVEL);
 });
 
 test('damaged or edited saves are repaired', () => {
   const c = createCharacter('Ada', 'mage');
   const back = reviveCharacter({ ...c, level: 999, gold: NaN, zone: 'constructor', bag: [{ id: 'toString', n: 1 }, null, { id: 'hp1', n: 5 }], gear: { weapon: 'a1' }, quests: { done: ['x', 'q1'], active: { __proto__: 1 } } });
-  assert.equal(back.level, 20);
+  assert.equal(back.level, MAX_LEVEL);
   assert.equal(back.gold, 0);
   assert.equal(back.zone, 'town');
   assert.deepEqual(back.bag, [{ id: 'hp1', n: 5 }]);
@@ -143,7 +143,7 @@ test('kills give xp, gold and quest progress, and monsters come back', () => {
   realm.handle(p, { t: 'quest', a: 'turn', id: 'q1' });
   assert.ok('q1' in p.c.quests.active, 'must return to the giver');
   run(16);
-  assert.equal([...realm.zones.get('greenwood').mobs.values()].filter((m) => m.alive).length, 16);
+  assert.equal([...realm.zones.get('greenwood').mobs.values()].filter((m) => m.alive).length, 17);
   realm.enter(p, 'town', 'start');
   at(p, 'rowan');
   realm.handle(p, { t: 'quest', a: 'turn', id: 'q1' });
@@ -154,7 +154,7 @@ test('kills give xp, gold and quest progress, and monsters come back', () => {
 test('the whole quest line can be finished', () => {
   const { realm, add, at } = setup();
   const p = add('Ada', 'healer', (c) => { c.level = 16; });
-  const home = { rowan: 'town', wren: 'duskfall' };
+  const home = { rowan: 'town', wren: 'duskfall', pella: 'crystal', tor: 'frostpeak' };
   for (const q of QUESTS) {
     realm.enter(p, home[q.giver], 'start');
     at(p, q.giver);
@@ -162,7 +162,7 @@ test('the whole quest line can be finished', () => {
     assert.ok(q.id in p.c.quests.active, `${q.id} taken`);
     if (q.goal.reach) realm.enter(p, q.goal.reach, 'start');
     else {
-      const zone = Object.keys(ZONES).find((z) => ZONES[z].mobs.some((m) => m[0] === q.goal.kill) || ZONES[z].boss?.[0] === q.goal.kill);
+      const zone = Object.keys(ZONES).find((z) => ZONES[z].mobs.some((m) => m[0] === q.goal.kill) || ZONES[z].bosses?.some((b) => b[0] === q.goal.kill));
       realm.enter(p, zone, 'start');
       for (let i = 0; i < q.goal.n; i++) {
         const mob = mobOf(realm, zone, q.goal.kill);
@@ -174,6 +174,25 @@ test('the whole quest line can be finished', () => {
     at(p, q.turnIn ?? q.giver);
     realm.handle(p, { t: 'quest', a: 'turn', id: q.id });
     assert.ok(p.c.quests.done.includes(q.id), `${q.id} done`);
+  }
+});
+
+test('a hero saved before the new quests were added can carry on', () => {
+  const { realm, add, at } = setup();
+  const p = add('Ada', 'mage', (c) => { c.level = 17; c.quests.done = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9']; });
+  const next = QUESTS.find((q) => !p.c.quests.done.includes(q.id));
+  assert.equal(next.id, 'b1');
+  at(p, next.giver);
+  realm.handle(p, { t: 'quest', a: 'take', id: next.id });
+  assert.ok('b1' in p.c.quests.active);
+});
+
+test('every boss lives somewhere, and every item can be found', () => {
+  const homes = Object.values(ZONES).flatMap((z) => [...z.mobs, ...(z.bosses ?? [])].map((m) => m[0]));
+  for (const [id, m] of Object.entries(MONSTERS)) assert.ok(m.event || homes.includes(id), id);
+  for (const cls of Object.keys(CLASSES)) {
+    const found = new Set([...Object.values(SHOPS).flat(), ...Object.values(MONSTERS).flatMap((m) => m.drops.map((d) => d[0])), ...QUESTS.flatMap((q) => q.items.map((i) => i[0]))].map((id) => forClass(id, cls)));
+    for (const [id, item] of Object.entries(ITEMS)) if (!item.cls || item.cls === cls) assert.ok(found.has(id), id);
   }
 });
 

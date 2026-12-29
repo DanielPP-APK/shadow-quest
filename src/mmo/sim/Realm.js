@@ -279,7 +279,7 @@ export class Realm {
     else if (mob.def.summons && !mob.summoned && mob.hp < mob.def.hp / 2) {
       mob.summoned = true;
       for (const side of [-60, 60]) this.spawn(z, mob.def.summons, { x: mob.x + side, y: mob.homeY }).temporary = true;
-      this.announce(`${mob.def.name} calls for the royal guard!`, z);
+      this.announce(`${mob.def.name} calls for help!`, z);
     }
   }
 
@@ -308,7 +308,8 @@ export class Realm {
     }
     const share = winners.size > 1 ? 0.75 : 1;
     for (const p of winners) this.reward(z, p, mob, share);
-    if (mob.def.boss) this.announce(`${mob.def.name} was defeated by ${[...winners].slice(0, 6).map((p) => p.id).join(', ')}.`);
+    // The great ones are news everywhere, the others only where they fell.
+    if (mob.def.boss) this.announce(`${mob.def.name} was defeated by ${[...winners].slice(0, 6).map((p) => p.id).join(', ')}.`, mob.def.crown || mob.def.event ? null : z);
     if (this.event?.mob === mob) this.event = null;
     if (mob.temporary) z.mobs.delete(mob.id);
   }
@@ -429,7 +430,7 @@ export class Realm {
 
   sell(p, msg) {
     const n = this.readCount(msg);
-    if (!n || p.trade || !Object.hasOwn(ITEMS, msg.id) || !['bram', 'ivy'].some((id) => this.nearNpc(p, id))) return;
+    if (!n || p.trade || !Object.hasOwn(ITEMS, msg.id) || !Object.keys(SHOPS).some((id) => this.nearNpc(p, id))) return;
     if (!removeItem(p.c.bag, msg.id, isStack(msg.id) ? n : 1)) return;
     addGold(p.c, sellPrice(msg.id) * (isStack(msg.id) ? n : 1));
     this.changed(p);

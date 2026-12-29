@@ -3,7 +3,7 @@ import { ITEMS, STACK, forClass, isStack } from '../data/items.js';
 import { ZONES } from '../data/zones.js';
 import { QUEST } from '../data/quests.js';
 
-export const MAX_LEVEL = 20;
+export const MAX_LEVEL = 30;
 export const BAG_SIZE = 24;
 export const MAX_GOLD = 9_999_999;
 export const validName = (name) => typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{2,11}$/.test(name);

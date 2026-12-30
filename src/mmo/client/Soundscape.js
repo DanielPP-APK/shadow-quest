@@ -61,9 +61,9 @@ export class Soundscape {
       const away = Math.abs(x - audio.ear.x);
       const { move, stride } = BODIES[m.kind];
       if (away < 240) {
-        m.gone = (m.gone ?? Math.random() * stride) + Math.min(6, Math.abs(m.x - (m.heardX ?? m.x)));
-        if (m.gone > stride) {
-          m.gone = 0;
+        m.trod = (m.trod ?? Math.random() * stride) + Math.min(6, Math.abs(m.x - (m.heardX ?? m.x)));
+        if (m.trod > stride) {
+          m.trod = 0;
           audio.play(`move.${move}`, { x, gain: MONSTERS[m.kind].boss ? 1 : 0.8 });
         }
       }

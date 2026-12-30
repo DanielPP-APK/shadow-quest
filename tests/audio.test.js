@@ -5,6 +5,7 @@ import { BODIES, PLACES, soundsOf } from '../src/audio/Places.js';
 import { SOUND_NAMES, render, versions } from '../src/audio/Sounds.js';
 import { RATE, loudness } from '../src/audio/Synth.js';
 import { CLASSES } from '../src/mmo/data/classes.js';
+import { Soundscape } from '../src/mmo/client/Soundscape.js';
 import { MONSTERS } from '../src/mmo/data/monsters.js';
 import { ZONES } from '../src/mmo/data/zones.js';
 
@@ -54,4 +55,20 @@ test('music is complete, in range and long before it repeats', () => {
     for (const [, rate, volume, seconds] of rounds.flat(2)) assert.ok(rate > 0.6 && rate < 1.7 && volume > 0 && seconds >= 0, `${name}: rate ${rate}`);
     for (const clip of clipsOf(name)) assert.ok(render(clip).length > RATE * 0.2, clip);
   }
+});
+
+test('listening to a monster never changes how it is drawn', () => {
+  const played = [];
+  const audio = { place(id) { this.where = PLACES[id]; }, play: (name) => played.push(name), playMusic() {} };
+  const sounds = new Soundscape(audio);
+  const mob = { id: 1, kind: 'slime', x: 0, y: 0, w: 12, h: 10, hp: 100, dir: 1, flash: 0 };
+  const view = { me: { x: 0, w: 9, runTime: 0, hp: 100 }, players: new Map(), mobs: new Map([[1, mob]]) };
+  sounds.enter({ id: 'greenwood', def: ZONES.greenwood }, view, 'warrior');
+  for (let i = 0; i < 200; i++) {
+    mob.x += 1;
+    sounds.update(0.02);
+  }
+  assert.ok(played.includes('move.drag'));
+  for (const key of ['gone', 'windup', 'slow']) assert.ok(!mob[key], key); // these make it dissolve, shake or freeze
+  assert.equal(mob.flash, 0);
 });

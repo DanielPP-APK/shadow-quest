@@ -175,15 +175,9 @@ export function heroPicture(kind) {
   return c;
 }
 
-const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-/** Pictures for the bag and shops: 40 by 40 for weapons, 20 by 20 for the rest. */
-function packed([colors, rows], size) {
-  const width = size ?? Math.max(...rows.split('/').map((r) => r.length));
-  return paint(rows.split('/').map((r) => r.padEnd(width, '.')), Object.fromEntries(colors.split(' ').map((c, i) => [LETTERS[i], `#${c}`])));
-}
-
 const itemUrls = {};
-export const itemPicture = (id) => (itemUrls[id] ??= packed(ITEM_ART[id], id.includes('_w') ? 40 : 20).toDataURL());
+/** For the bag and shops: 40 by 40 for weapons, 20 by 20 for the rest. */
+export const itemPicture = (id) => (itemUrls[id] ??= picture(ITEM_ART[id]).toDataURL());
 
 // Where the front hand is, in pixels of the hero's art. Index 0 is at rest, 1 to 5 are the steps of a swing.
 const SWORD_HAND = [[16, 15], [17, 10], [18, 11], [18, 13], [18, 15], [16, 16]];
@@ -218,10 +212,16 @@ function bareHead(row, y) {
   return back ? `${'.'.repeat(back)}k${line.slice(back + 1)}` : line;
 }
 
-/** Draws the hat of an armor, or the hero's hair; the band or plume takes the class colour. */
+/** Draws the helmet of an armor, or the hero's hair; the rag or plume takes the class colour. */
 function putHat(image, kind, id, palette, dx, dy) {
-  const hat = HAT_ART[id] ?? { ...HAIR_ART[kind], colors: { h: palette.h, H: palette.H, j: palette.j, l: HAIR_ART[kind].shine } };
-  image.getContext('2d').drawImage(paint(hat.rows.map((r) => r.padEnd(18, '.')), { k: palette.k, c: palette.r, C: palette.R, ...hat.colors }), dx, dy + hat.top);
+  const ctx = image.getContext('2d');
+  const hat = HAT_ART[id];
+  if (hat) {
+    ctx.drawImage(picture([hat.width, `${palette.r.slice(1)} ${palette.R.slice(1)} ${hat.colors}`, hat.rows]), dx + hat.left, dy + hat.top);
+    return;
+  }
+  const hair = HAIR_ART[kind];
+  ctx.drawImage(paint(hair.rows.map((r) => r.padEnd(18, '.')), { k: palette.k, h: palette.h, H: palette.H, j: palette.j, l: hair.shine }), dx, dy + hair.top);
 }
 
 /** How far a hat stands out above the usual head, so names can move up. */
@@ -276,9 +276,11 @@ function armedFrame(kind, weapon, armorId, pose, step) {
   const cells = [...arm].map(([key, color]) => [...key.split(',').map(Number), color]);
 
   for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
-  ctx.drawImage(packed([colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
+  const drawWeapon = () => ctx.drawImage(picture([Math.max(...rows.split('/').map((r) => r.length)), colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
+  drawWeapon();
   ctx.drawImage(dressed(kind, pose, armor, palette, true), ARMED_PAD, ARMED_PAD);
   putHat(image, kind, armorId, palette, ARMED_PAD, ARMED_PAD);
+  if (armorId) drawWeapon(); // in front of horns and brims
   for (const [x, y, color] of cells) dot(x, y, color);
   mark(image, armor.pads?.front, ARMED_PAD, ARMED_PAD);
   return image;

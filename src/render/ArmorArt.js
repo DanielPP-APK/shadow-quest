@@ -1,26 +1,51 @@
 // How each armor looks when worn. `cloth` replaces parts of the hero's palette (t T tunic, g G belt, b o trousers
-// and boots); the hood gives way to a hat (HatArt.js), the scarf keeps the class colour. Marks are [x, y, colour] in the hero's 18 by 23 art.
-const K = '#1a1423';
+// and boots); the helmet is in HatArt.js, the scarf keeps the class colour. Marks are [x, y, colour] in the hero's
+// 18 by 23 art: `body` on the chest and legs, `pads` on the shoulders behind and in front.
+const K = '#0a090e';
 const pads = (hi, mid, low, trim) => ({
-  back: [[4, 12, hi], [5, 12, mid], [6, 12, low], [3, 13, hi], [4, 13, mid], [5, 13, mid], [6, 13, low], [2, 13, K], [3, 12, K], ...(trim ? [[4, 14, trim], [5, 14, trim]] : [])],
-  front: [[11, 12, hi], [12, 12, mid], [13, 12, K], [11, 13, mid], [12, 13, mid], [13, 13, low], [14, 13, K], ...(trim ? [[12, 14, trim]] : [])],
+  back: [[3, 11, K], [4, 11, hi], [5, 11, mid], [6, 11, K], [2, 12, K], [3, 12, hi], [4, 12, hi], [5, 12, mid], [6, 12, low], [1, 13, K], [2, 13, hi], [3, 13, mid], [4, 13, mid], [5, 13, low], [6, 13, low], [2, 14, low], [3, 14, low], [4, 14, K], ...(trim ? [[2, 14, trim], [3, 14, trim], [4, 14, trim], [5, 14, trim]] : [])],
+  front: [[11, 11, K], [12, 11, K], [10, 12, hi], [11, 12, hi], [12, 12, mid], [13, 12, K], [11, 13, mid], [12, 13, mid], [13, 13, low], [14, 13, K], [12, 14, low], [13, 14, low], ...(trim ? [[11, 14, trim], [12, 14, trim], [13, 14, trim]] : [])],
 });
-const chest = (light, dark) => [[8, 14, light], [9, 14, dark], [8, 15, dark], [9, 15, dark]];
+const chest = (light, dark) => [[8, 14, light], [9, 14, light], [8, 15, dark], [9, 15, dark]];
 const skirt = (color) => [[5, 17, color], [7, 17, color], [9, 17, color], [11, 17, color]];
-const horns = (tip, base) => ({
-  back: [[3, 11, base], [2, 10, tip], [2, 11, K], [1, 10, K], [2, 9, K], [1, 9, K]],
-  front: [[13, 11, base], [14, 11, base], [15, 10, tip], [15, 11, K], [16, 10, K], [16, 9, K], [15, 9, K], [14, 10, K]],
-});
+const greaves = (hi, low) => [[6, 19, hi], [7, 19, low], [10, 19, hi], [11, 19, low]];
+const skull = (bone, eye) => [[7, 13, bone], [8, 13, bone], [9, 13, bone], [7, 14, eye], [8, 14, bone], [9, 14, eye], [8, 15, bone]];
+/** Spikes on both shoulders, `tall` pixels high. */
+const spikes = (tip, base, tall = 4) => {
+  const spike = (x, lean) => Array.from({ length: tall }, (_, i) => {
+    const at = x + Math.round(i * lean);
+    return [[at - 1, 10 - i, K], [at + 1, 10 - i, K], [at, 10 - i, i < tall / 2 ? base : tip]];
+  }).flat().concat([[x + Math.round(tall * lean), 10 - tall, K]]);
+  return { back: spike(3, -0.5), front: spike(14, 0.5) };
+};
 const join = (...parts) => ({ back: parts.flatMap((p) => p.back ?? []), front: parts.flatMap((p) => p.front ?? []) });
 
 export const ARMOR_ART = {
-  a1: { cloth: { t: '#d2bd8c', T: '#a48c5e', g: '#9a6a3c', G: '#5a3c20' }, body: [[7, 14, '#8a764f'], [9, 15, '#8a764f'], [7, 17, '#8a764f'], [10, 17, '#8a764f']] },
-  a2: { cloth: { t: '#a86c40', T: '#74452a', g: '#ffcf3f', G: '#8a5a20', b: '#5a3a28', o: '#36221a' }, body: [[7, 14, '#3c2014'], [8, 14, '#3c2014'], [8, 15, '#3c2014'], [9, 15, '#3c2014'], ...skirt('#d8a068')], pads: pads('#d8a068', '#8a5434', '#5c3620') },
-  a3: { cloth: { t: '#5450b0', T: '#2c2a70', g: '#c8d2ea', G: '#5a6488', b: '#35345e', o: '#201f3e' }, body: [[8, 14, '#e0e4ff'], [7, 15, '#e0e4ff'], [8, 16, '#e0e4ff']], pads: pads('#9a98f0', '#5450b0', '#2c2a70', '#c8d2ea') },
-  a4: { cloth: { t: '#a83424', T: '#6a1c18', g: '#ffb030', G: '#c84a10', b: '#6a2a20', o: '#3a1412' }, glove: ['#c84a30', '#7a2018'], body: [...chest('#ffe070', '#ff8a20'), ...skirt('#ff9a30')], pads: pads('#ff9a5a', '#c03c24', '#7a1c18', '#ffb030') },
-  a5: { cloth: { t: '#f0c040', T: '#b07818', g: '#e0405a', G: '#8a1838', b: '#b07818', o: '#6a4210' }, glove: ['#ffe080', '#b07818'], body: [...chest('#e8c8ff', '#a040ff'), ...skirt('#e0405a')], pads: pads('#fff4b0', '#f0c040', '#b07818', '#e0405a') },
-  a6: { cloth: { t: '#6ad8e8', T: '#2488a8', g: '#dca8ff', G: '#8a58c0', b: '#2f7f98', o: '#184a5c' }, glove: ['#a8f0f8', '#2f9ab8'], body: [...chest('#ffffff', '#dca8ff'), ...skirt('#dca8ff')], pads: join(pads('#e8ffff', '#7ae0ee', '#2f9ab8', '#dca8ff'), horns('#e8ffff', '#7ae0ee')) },
-  a7: { cloth: { t: '#a8d8f8', T: '#5a98d0', g: '#ffffff', G: '#a8c8e0', b: '#4f86b8', o: '#2c5684' }, glove: ['#e8f8ff', '#7ab0dc'], body: [...chest('#c8f0ff', '#2f8cf8'), ...skirt('#ffffff')], pads: pads('#ffffff', '#ffffff', '#c0dcf0', '#ffffff') },
-  a8: { cloth: { t: '#54289a', T: '#2a1450', g: '#ff8ae8', G: '#7a1c9a', b: '#33195c', o: '#1a0c30' }, glove: ['#8a50d0', '#43207a'], body: [[8, 14, '#ff8ae8'], [7, 15, '#ff8ae8'], [9, 15, '#ff8ae8'], [8, 15, '#0c0618'], [6, 17, '#c87aff'], [10, 17, '#c87aff']], pads: pads('#c87aff', '#6a34b8', '#2a1450', '#ff8ae8') },
-  a9: { cloth: { t: '#54347c', T: '#2c1a44', g: '#ffd84a', G: '#b07010', b: '#3a2458', o: '#1e1230' }, glove: ['#ffd84a', '#b07010'], body: [...chest('#ffc0c8', '#ff2a48'), ...skirt('#ffd84a')], pads: join(pads('#ffe890', '#7a50b0', '#3a2458', '#ffd84a'), horns('#fff0a0', '#ffcf3f')) },
+  a1: { // rags and rope
+    cloth: { t: '#5e5040', T: '#3b3125', g: '#6b5d48', G: '#2f271d', b: '#352a22', o: '#1d1612' },
+    body: [[7, 14, '#2f271d'], [9, 15, '#2f271d'], [7, 17, '#2f271d'], [10, 17, '#5c1210'], [5, 14, '#7a6a50']] },
+  a2: { // boiled leather and iron studs
+    cloth: { t: '#5e3a28', T: '#38221a', g: '#5b5c68', G: '#25232a', b: '#33241c', o: '#1c1310' }, glove: ['#4a2e20', '#2c1a13'],
+    body: [[7, 14, '#1c1310'], [8, 14, '#8a8c96'], [8, 15, '#1c1310'], [9, 15, '#8a8c96'], ...skirt('#8a5a3c')], pads: pads('#80502f', '#5c3424', '#38221a') },
+  a3: { // hide with ribs laced to it
+    cloth: { t: '#302d4c', T: '#1c1a30', g: '#6b5d48', G: '#3a3128', b: '#25233a', o: '#141322' }, glove: ['#3c395c', '#22203a'],
+    body: [[6, 14, '#9a8b6e'], [8, 14, '#c9c1a8'], [10, 14, '#9a8b6e'], [6, 15, '#9a8b6e'], [8, 15, '#c9c1a8'], [10, 15, '#9a8b6e'], ...skirt('#6b5d48')], pads: join(pads('#5a5478', '#36324c', '#1a1826'), spikes('#c9c1a8', '#6b5d48', 3)) },
+  a4: { // black plate, burning inside
+    cloth: { t: '#2f2b34', T: '#1a181f', g: '#8a2008', G: '#3a0a06', b: '#26232c', o: '#131117' }, glove: ['#3c3845', '#1d1b23'],
+    body: [...chest('#ff8a1e', '#c23a12'), [7, 15, '#c23a12'], [10, 14, '#c23a12'], ...skirt('#e0601a'), ...greaves('#5c5768', '#26232c')], pads: join(pads('#5c5768', '#36323e', '#18161c', '#8a2008'), spikes('#a8946e', '#3a2c22', 4)) },
+  a5: { // the black knight: gold and a skull
+    cloth: { t: '#29262f', T: '#16141a', g: '#b08f45', G: '#4f3a18', b: '#221f27', o: '#110f14' }, glove: ['#80652d', '#3e2e14'],
+    body: [...skull('#b08f45', '#ff2a2a'), ...skirt('#80652d'), ...greaves('#80652d', '#3e2e14')], pads: pads('#5c5768', '#36323e', '#18161c', '#b08f45') },
+  a6: { // mail with crystals growing out of it
+    cloth: { t: '#345766', T: '#1c3340', g: '#5a2c90', G: '#28104a', b: '#22404e', o: '#0f1e26' }, glove: ['#5f8898', '#264654'],
+    body: [...chest('#c4f6ff', '#56b4cc'), ...skirt('#56b4cc'), ...greaves('#5f8898', '#22404e')], pads: join(pads('#5f8898', '#345766', '#152a34', '#256a86'), spikes('#c4f6ff', '#56b4cc', 5)) },
+  a7: { // frozen plate under fur
+    cloth: { t: '#40586e', T: '#24364a', g: '#a0d8ec', G: '#4a90b8', b: '#2c4052', o: '#152230' }, glove: ['#7890a2', '#34495c'],
+    body: [...chest('#ffffff', '#5af0ff'), ...skirt('#a0d8ec'), ...greaves('#7890a2', '#2c4052')], pads: join(pads('#dce6ea', '#a8b8c0', '#6a7c88', '#7890a2'), spikes('#ffffff', '#4a90b8', 4)) },
+  a8: { // a robe with an eye that never shuts
+    cloth: { t: '#301a45', T: '#1b0e2b', g: '#7a34b8', G: '#2a1240', b: '#22122f', o: '#110818' }, glove: ['#4b2a68', '#241233'],
+    body: [[7, 14, '#c9c1a8'], [8, 14, '#c01426'], [9, 14, '#c9c1a8'], [6, 17, '#c46bff'], [8, 17, '#7a34b8'], [10, 17, '#c46bff'], [5, 16, '#7a34b8']], pads: join(pads('#6d4392', '#40225a', '#1b0e2b', '#7a34b8'), spikes('#c46bff', '#301a45', 4)) },
+  a9: { // the emperor's own: ribs, horns and a burning heart
+    cloth: { t: '#28232f', T: '#131017', g: '#b08f45', G: '#4f3a18', b: '#1f1a25', o: '#0d0a11' }, glove: ['#8b0000', '#3a0406'],
+    body: [[6, 13, '#c9c1a8'], [10, 13, '#c9c1a8'], [6, 15, '#c9c1a8'], [10, 15, '#c9c1a8'], [8, 13, '#ff8a90'], [8, 14, '#ff2a48'], [7, 14, '#8b0000'], [9, 14, '#8b0000'], [8, 15, '#8b0000'], ...skirt('#b81a14'), ...greaves('#b08f45', '#4f3a18')], pads: join(pads('#5c5768', '#302a38', '#131017', '#8b0000'), spikes('#e6dfc8', '#6d5a42', 6)) },
 };

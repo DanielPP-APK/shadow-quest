@@ -1,7 +1,7 @@
 // Townspeople for the talk window, traced from the approved character sheet.
 export const PORTRAITS = {
   rowan: {
-    colors: { a: '#1a131d', b: '#f1f2f8', c: '#c67f54', d: '#50346a', e: '#bdbdc3', f: '#f4c26a', g: '#442825', h: '#958f8b', i: '#89584f', j: '#f9ccac', k: '#c09186', l: '#dbd5c8', m: '#25182c', n: '#e7ad93', o: '#7c5797', p: '#533e51', q: '#f9c24a', r: '#826278', s: '#fce8d5', t: '#a49e9d', u: '#fcc89c', v: '#664133', w: '#b66e4c', x: '#dc9882' },
+    colors: { a: '#0d0c0f', b: '#b2bec5', c: '#8d7463', d: '#3b334c', e: '#889097', f: '#b2a57e', g: '#2a2221', h: '#666a6b', i: '#5d4d4b', j: '#b6aca0', k: '#887b78', l: '#9da5a2', m: '#141118', n: '#a7968d', o: '#5c5171', p: '#353039', q: '#b6a770', r: '#584f5b', s: '#b8bab5', t: '#727679', u: '#b8ab99', v: '#433732', w: '#806759', x: '#9e8881' },
     rows: [
       '.........aaaaaaaaaa.......',
       '.......aatlllllllltaa.....',
@@ -52,7 +52,7 @@ export const PORTRAITS = {
     ],
   },
   bram: {
-    colors: { a: '#26131c', b: '#fef9f4', c: '#a58476', d: '#f6c23f', e: '#6d4026', f: '#cac4ce', g: '#fbc89a', h: '#553331', i: '#6d6267', j: '#946339', k: '#d8937d', l: '#f6cbac', m: '#dedfe8', n: '#432927', o: '#694135', p: '#7e483d', q: '#191620', r: '#7d7a87', s: '#9d6525', t: '#eab598', u: '#c78c7a', v: '#b1aeb9', w: '#a96c55', x: '#e3a584' },
+    colors: { a: '#130e11', b: '#bac3c6', c: '#736b67', d: '#b3a669', e: '#48392f', f: '#9198a0', g: '#b7ab98', h: '#372c2c', i: '#48484c', j: '#665644', k: '#9b847d', l: '#b3aa9f', m: '#a3aeb7', n: '#2a2222', o: '#453834', p: '#55423f', q: '#0e0d11', r: '#575c64', s: '#6c5a3e', t: '#aa9b91', u: '#8d7b75', v: '#7f868e', w: '#766159', x: '#a49184' },
     rows: [
       '........qqaaaaaaaqq........',
       '......qnhhppppppphhqq......',
@@ -102,7 +102,7 @@ export const PORTRAITS = {
     ],
   },
   ivy: {
-    colors: { a: '#221417', b: '#f7f0ed', c: '#c18753', d: '#2c7a4f', e: '#d6de99', f: '#6b4636', g: '#70b07a', h: '#e4b78a', i: '#fbeba3', j: '#d9ba66', k: '#254f2e', l: '#618356', m: '#a36944', n: '#dcdce5', o: '#b89d77', p: '#4aae6d', q: '#452922', r: '#d79677', s: '#f8ca9c', t: '#a9b97f', u: '#a47352', v: '#326d4e', w: '#865a3d', x: '#13181b' },
+    colors: { a: '#110d0f', b: '#b4bcbf', c: '#897660', d: '#315746', e: '#9caa8d', f: '#473b35', g: '#5f836d', h: '#a59a88', i: '#b7bb9c', j: '#9c9772', k: '#223529', l: '#4a5e4c', m: '#715e4f', n: '#a1acb4', o: '#827d6e', p: '#4e8166', q: '#2b2220', r: '#9a8579', s: '#b5aa98', t: '#7b8b72', u: '#726356', v: '#304d41', w: '#5b4d42', x: '#0b0d0e' },
     rows: [
       '........xxxxxxxxxxx.......',
       '......xxvpppppppppdxx.....',
@@ -153,7 +153,7 @@ export const PORTRAITS = {
     ],
   },
   odette: {
-    colors: { a: '#1c131b', b: '#fdf5ed', c: '#c27e2f', d: '#416f9c', e: '#b3b3b9', f: '#774a31', g: '#ffe38e', h: '#323e64', i: '#ad754d', j: '#e09d80', k: '#f9c59b', l: '#42241d', m: '#e9b542', n: '#dad2d3', o: '#4e687b', p: '#b3763b', q: '#9d9a9c', r: '#f5c663', s: '#43323d', t: '#cb9059', u: '#e0b25c', v: '#1a172c', w: '#30130b', x: '#5c3b32' },
+    colors: { a: '#0e0c0e', b: '#b9c1c2', c: '#89724f', d: '#455e75', e: '#80888e', f: '#504137', g: '#bbb993', h: '#2d3547', i: '#796756', j: '#a18c81', k: '#b6a898', l: '#291f1d', m: '#a99b66', n: '#9da3a7', o: '#404f5a', p: '#7e6950', q: '#6c7276', r: '#b3a77b', s: '#2a252b', t: '#917e67', u: '#a19670', v: '#111118', w: '#1d1310', x: '#3c312f' },
     rows: [
       '.........aaaaaaaaaa.......',
       '.......awtuuuuuuuuiaa.....',
@@ -204,7 +204,7 @@ export const PORTRAITS = {
     ],
   },
   wren: {
-    colors: { a: '#19131e', b: '#f4eef4', c: '#c07d3f', d: '#625bbc', e: '#fac69a', f: '#644a6f', g: '#f3c33e', h: '#9a6c9b', i: '#313664', j: '#c9ccd8', k: '#416d99', l: '#412724', m: '#ce8f7b', n: '#f3cdb2', o: '#7f6067', p: '#e2a59d', q: '#3f3b82', r: '#e4c361', s: '#643f31', t: '#7e8292', u: '#526978', v: '#b47c5c', w: '#17142d', x: '#43324f' },
+    colors: { a: '#0d0c10', b: '#b2bac2', c: '#887156', d: '#5d6091', e: '#b7a998', f: '#453e50', g: '#b1a568', h: '#6a5c74', i: '#2d3247', j: '#949fa9', k: '#445c73', l: '#282020', m: '#937f78', n: '#b1aaa1', o: '#564d52', p: '#a39090', q: '#3c3e60', r: '#a59f74', s: '#413631', t: '#5b636d', u: '#414f57', v: '#7e6d60', w: '#101019', x: '#2e2937' },
     rows: [
       '..........wwwwwwwwwww.......',
       '.........wqdddddddddqww.....',
@@ -255,7 +255,7 @@ export const PORTRAITS = {
     ],
   },
   pella: {
-    colors: { a: '#1e141d', b: '#fef5ef', c: '#bb7d33', d: '#3e7294', e: '#b2abb9', f: '#6a4131', g: '#f9c79c', h: '#867067', i: '#f1c044', j: '#d38c77', k: '#3d3e54', l: '#885538', m: '#482a25', n: '#eaccb6', o: '#4e7077', p: '#e9a8a7', q: '#363043', r: '#af9390', s: '#dec065', t: '#b07e67', u: '#8a4c24', v: '#3b4a6a', w: '#ece6e8', x: '#dfa487' },
+    colors: { a: '#0f0c10', b: '#bac1c3', c: '#846f4f', d: '#415d6f', e: '#7f848e', f: '#463833', g: '#b6a998', h: '#5b5755', i: '#afa36a', j: '#977f78', k: '#2d303b', l: '#5c4b40', m: '#2d2422', n: '#aaa69f', o: '#3f5157', p: '#a99498', q: '#25252e', r: '#7a7577', s: '#a09c73', t: '#7b6c64', u: '#5e4837', v: '#333c4c', w: '#abb3b9', x: '#a18f84' },
     rows: [
       '.........aaaaaaaaaaa........',
       '.......aaucccccccccfaa......',
@@ -306,7 +306,7 @@ export const PORTRAITS = {
     ],
   },
   tor: {
-    colors: { a: '#25141d', b: '#fef8f3', c: '#c77a41', d: '#9eabb8', e: '#635c67', f: '#fbc8a1', g: '#662c30', h: '#f8bf4d', i: '#d0dae7', j: '#9d403c', k: '#da947c', l: '#4a2a29', m: '#b4785e', n: '#727384', o: '#f3c4be', p: '#714236', q: '#171521', r: '#8c97a3', s: '#a7b8c8', t: '#e7a495', u: '#e6eff8', v: '#fde6de', w: '#494c53', x: '#9a5c48' },
+    colors: { a: '#130e11', b: '#bac3c5', c: '#8d725a', d: '#76848d', e: '#42434a', f: '#b7ab9b', g: '#432e31', h: '#b5a571', i: '#9dacb6', j: '#6c4949', k: '#9d857d', l: '#2f2425', m: '#7e6b61', n: '#525761', o: '#b1a6a7', p: '#4b3b37', q: '#0d0d12', r: '#67737b', s: '#80909b', t: '#a7928e', u: '#adbcc5', v: '#b9baba', w: '#31363a', x: '#6a554d' },
     rows: [
       '.........qqqqqqqqqq.......',
       '.......qqduuuuuuuusqq.....',

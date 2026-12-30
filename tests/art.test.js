@@ -9,19 +9,6 @@ import { BUSH_ART, GROUND_ART, HOUSE_ART, PROP_ART, THRONE_ART, TREE_ART } from 
 import { THEMES } from '../src/render/Themes.js';
 import { MONSTER_ART } from '../src/render/MonsterArt.js';
 
-test('every item and monster has its own picture', () => {
-  for (const [id, item] of Object.entries(ITEMS)) {
-    assert.ok(ITEM_ART[id], id);
-    if (item.slot === 'weapon') assert.equal(HELD_ART[id]?.length, 2 + 5, `${id} at rest and in a swing`);
-  }
-  for (const [id, item] of Object.entries(ITEMS)) if (item.slot === 'armor') {
-    assert.ok(ARMOR_ART[id], `${id} on the hero`);
-    assert.ok(HAT_ART[id].rows.every((r) => r.length <= 18), `${id} hat`);
-  }
-  assert.equal(new Set(Object.values(ITEM_ART).map(String)).size, Object.keys(ITEMS).length);
-  for (const id of Object.keys(MONSTERS)) assert.ok(MONSTER_ART[id], id);
-});
-
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 /** [width, colours, ...frames]: no row is too long, and every letter has a colour. */
 const complete = ([width, colors, ...frames]) => {
@@ -30,6 +17,21 @@ const complete = ([width, colors, ...frames]) => {
     frames.every((rows) => rows.split('/').every((r) => r.length <= width && [...r].every((c) => c === '.' || known.has(c))));
 };
 const height = (art) => art[2].split('/').length;
+
+test('every item and monster has its own picture', () => {
+  for (const [id, item] of Object.entries(ITEMS)) {
+    assert.ok(complete(ITEM_ART[id]), id);
+    assert.equal(ITEM_ART[id][0], item.slot === 'weapon' ? 40 : 20, id);
+    if (item.slot === 'weapon') assert.equal(HELD_ART[id]?.length, 2 + 5, `${id} at rest and in a swing`);
+  }
+  for (const [id, item] of Object.entries(ITEMS)) if (item.slot === 'armor') {
+    assert.ok(ARMOR_ART[id], `${id} on the hero`);
+    const { width, colors, rows } = HAT_ART[id];
+    assert.ok(complete([width, `000000 000000 ${colors}`, rows]), `${id} helmet`);
+  }
+  assert.equal(new Set(Object.values(ITEM_ART).map(String)).size, Object.keys(ITEMS).length);
+  for (const id of Object.keys(MONSTERS)) assert.ok(MONSTER_ART[id], id);
+});
 
 test('monster pictures are complete, and both frames are the same size', () => {
   for (const [id, art] of Object.entries(MONSTER_ART)) {

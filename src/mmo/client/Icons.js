@@ -1,16 +1,16 @@
 import { makeCanvas } from '../../render/Pixels.js';
 
-const COLORS = { w: '#ffffff', s: '#c3cddb', d: '#79819a', g: '#ffcf3f', o: '#e0702e', r: '#ee4055', b: '#4a90e8', c: '#9be8ff', p: '#bf94ff', v: '#7a3fd6', n: '#8a5f3c', e: '#8ff0a8' };
+const COLORS = { k: '#0a090e', w: '#e6dfc8', s: '#8a8c96', d: '#3b3a44', g: '#b08f45', o: '#e0601a', r: '#c01426', m: '#5c0408', b: '#46507a', c: '#8ad4e8', p: '#c46bff', v: '#5a2c90', n: '#4c3a2c', e: '#7ad06a', y: '#ffc050' };
 const ART = {
-  sword: ['........ww', '.......wsw', '......wsw.', '.....wsw..', 'g...wsw...', 'gg.wsw....', '.ggsw.....', '..gg......', '.n.gg.....', 'n.........'],
-  spin: ['...gggg...', '.gg....gg.', '.g......g.', 'g...ww...g', '...wssw..g', 'g..wssw...', 'g...ww...g', '.g......g.', '.gg....gg.', '...gggg...'],
-  shield: ['.ssssssss.', 'sbbbwwbbbs', 'sbbbwwbbbs', 'sbwwwwwwbs', 'sbwwwwwwbs', 'sbbbwwbbbs', '.sbbwwbbs.', '.sbbbbbbs.', '..sbbbbs..', '...ssss...'],
-  quake: ['....oo....', '....oo....', '..o.oo.o..', '..oo..oo..', '...oooo...', 'g...oo...g', 'gg......gg', 'ngg.nn.ggn', 'nnnndnnnnn', 'nndnnnndnn'],
-  spark: ['.....p....', '.....p....', '..p..p..p.', '...ppwpp..', '....www...', '.ppwwwwwpp', '....www...', '...ppwpp..', '..p..p..p.', '.....p....'],
-  fire: ['....r.....', '....rr....', '..r.orr...', '..rrooor..', '.rroogor.r', '.roogggorr', 'rrogggggor', 'rroggwggor', '.rrogwgor.', '..rrrrrr..'],
-  frost: ['....c.....', '.c..c..c..', '..c.c.c...', '...cwc....', 'ccccwcccc.', '...cwc....', '..c.c.c...', '.c..c..c..', '....c.....', '..........'],
-  meteor: ['........oo', '......ooo.', '....oogo..', '...oggo...', '..rrrgo...', '.rnnnro...', 'rnndnnr...', 'rnnnnnr...', 'rndnnr....', '.rrrr.....'],
-  heal: ['...eeee...', '...ewwe...', '...ewwe...', 'eeeewweeee', 'ewwwwwwwwe', 'ewwwwwwwwe', 'eeeewweeee', '...ewwe...', '...ewwe...', '...eeee...'],
+  sword: ['........sw', '.......swr', '......swr.', '.....swd..', 'g...swd...', 'gg.swd....', '.ggsd.r...', '..gg......', '.n.gg...r.', 'r.........'],
+  spin: ['..rrrrr...', '.rr...rrw.', 'rr..m...rw', 'r..mm....r', 'r.wwssd..r', 'r..dsswwm.', 'r....mm..r', 'wr...m..rr', '.wrr...rr.', '...rrrrr..'],
+  shield: ['.sssssssd.', 'sddddddddk', 'sdwwwwwwdk', 'sdwkwwkwdk', 'sdwkwwkwdk', 'sddwkkwddk', '.sdwwwwdk.', '.sdkwkwdk.', '..sddddk..', '...dkkk...'],
+  quake: ['...o......', '..oo...o..', '..oy..oo..', '.ooy.oyo..', '.oyyooyoo.', 'ooywyyywoo', 'nnmoyyomnn', 'nkkmoomkkn', 'nnkkmmkknn', 'dnnkkkknnd'],
+  spark: ['.....p....', '.p...p..p.', '..p.vpv...', '...vppvp..', '.pvpwwpv..', 'pppwwwwppp', '..vpwwpvp.', '..pvppv...', '.p..vp.p..', '....p.....'],
+  fire: ['....r.....', '...rr..r..', '.r.ror.rr.', '.rrroorrr.', '.roowwoor.', 'rrowkkwoor', 'roowwwwoor', 'rrowkkwyor', '.rrowwoyr.', '..mrrrrm..'],
+  frost: ['....c.....', '.c..w..c..', '..c.c.c...', '..bcwcb...', 'cwcwkwcwc.', '..bcwcb...', '..c.c.c...', '.c..w..c..', '....c.....', '....b.....'],
+  meteor: ['.......r.o', '.....rroo.', '....rooyo.', '...royyo..', '.nnnooor..', 'nwwnnor...', 'nkwknnr...', 'nwwwnn....', 'nkwknn....', '.nnnn.....'],
+  heal: ['....e.....', '...eee....', '...ewe....', '.e.ewe.e..', 'eeewwwee..', 'ewwwwwwwe.', 'eeewwweee.', '.e.ewe.e..', '...ewe....', '...eee....'],
 };
 const urls = {};
 export function iconImage(name) {

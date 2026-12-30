@@ -1,10 +1,10 @@
 // Hero art as pixel maps, traced from the approved character sheet. Each letter is a palette entry.
 // r R hood, h H j x hair, s S P skin, w W e eyes, t T tunic, g G belt, b o boots, m M metal, k outline.
-export const HERO_COLORS = {k: '#1a1423', s: '#f9c795', S: '#dd9474', w: '#fbf6f4', W: '#a9b6cc', t: '#3d6da3', T: '#2a4677', g: '#f7c23e', G: '#c9793a', b: '#6b4530', o: '#42281f', h: '#99583a', H: '#75452b', j: '#4d2d22', m: '#b9b9bd', M: '#808088'};
+export const HERO_COLORS = {k: '#0a090e', s: '#d2a886', S: '#9c6a50', w: '#d8d2c4', W: '#7c8494', t: '#44414e', T: '#2a2831', g: '#80652d', G: '#4f3a18', b: '#3c2a20', o: '#211611', h: '#4a332a', H: '#2f1f1a', j: '#1b1210', m: '#7a7884', M: '#4e4b56'};
 
 export const HERO_ART = {
   warrior: {
-    colors: {r: '#dc3449', R: '#a02440'},
+    colors: {r: '#8b1a1e', R: '#4a0a0e'},
     frames: {
       stand: [
         '......kkkkkkk.....',
@@ -209,7 +209,7 @@ export const HERO_ART = {
     },
   },
   mage: {
-    colors: {h: '#a5529f', H: '#7f3f88', j: '#54305f', r: '#7b57e6', R: '#4f30a6', P: '#ec8aa6', x: '#c868b8'},
+    colors: {h: '#b4acc0', H: '#7d748e', j: '#4a4258', r: '#5a3a96', R: '#301a55', t: '#34284a', T: '#1e172e', P: '#a4606c', x: '#8d849c'},
     frames: {
       stand: [
         '......kkkkkk......',
@@ -414,7 +414,7 @@ export const HERO_ART = {
     },
   },
   healer: {
-    colors: {r: '#3fa866', R: '#23774a', P: '#ec8aa6', e: '#2f8a4a', x: '#bd6b47'},
+    colors: {r: '#4a7a52', R: '#284630', t: '#8d8468', T: '#5a5240', h: '#8a6238', H: '#5c3e24', j: '#352314', P: '#b06a68', e: '#3f7a4a', x: '#7a5234'},
     frames: {
       stand: [
         '......kkkkkk......',

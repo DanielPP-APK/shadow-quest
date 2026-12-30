@@ -5,7 +5,7 @@ import { MONSTERS } from '../src/mmo/data/monsters.js';
 import { ARMOR_ART } from '../src/render/ArmorArt.js';
 import { HAT_ART } from '../src/render/HatArt.js';
 import { HELD_ART, ITEM_ART } from '../src/render/ItemArt.js';
-import { GROUND_ART, HOUSE_ART, TREE_ART } from '../src/render/SceneryArt.js';
+import { BUSH_ART, GROUND_ART, HOUSE_ART, PROP_ART, THRONE_ART, TREE_ART } from '../src/render/SceneryArt.js';
 import { THEMES } from '../src/render/Themes.js';
 import { MONSTER_ART } from '../src/render/MonsterArt.js';
 
@@ -22,13 +22,31 @@ test('every item and monster has its own picture', () => {
   for (const id of Object.keys(MONSTERS)) assert.ok(MONSTER_ART[id], id);
 });
 
-test('every map colour has a tree and ground, with all letters in the palette', () => {
-  const complete = (rows, colors) => rows.every((r) => r.length === rows[0].length && [...r].every((c) => c === '.' || colors[c]));
-  for (const id of Object.keys(THEMES)) {
-    assert.ok(complete(TREE_ART[id].rows, TREE_ART[id].colors), `${id} tree`);
-    assert.ok(complete(GROUND_ART[id].rows, GROUND_ART[id].colors), `${id} ground`);
-    assert.ok(GROUND_ART[id].rows.length >= 48, `${id} ground is three blocks deep`);
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+/** [width, colours, ...frames]: no row is too long, and every letter has a colour. */
+const complete = ([width, colors, ...frames]) => {
+  const known = new Set(LETTERS.slice(0, colors.split(' ').length));
+  return frames.length > 0 && colors.split(' ').every((c) => /^[0-9a-f]{6}$/.test(c)) &&
+    frames.every((rows) => rows.split('/').every((r) => r.length <= width && [...r].every((c) => c === '.' || known.has(c))));
+};
+const height = (art) => art[2].split('/').length;
+
+test('monster pictures are complete, and both frames are the same size', () => {
+  for (const [id, art] of Object.entries(MONSTER_ART)) {
+    assert.ok(complete(art), id);
+    assert.equal(art.length, 4, id);
+    assert.equal(art[2].split('/').length, art[3].split('/').length, id);
   }
-  for (const roof of HOUSE_ART.roofs) assert.ok(complete(HOUSE_ART.rows, { ...HOUSE_ART.colors, ...roof }));
-  assert.deepEqual([HOUSE_ART.rows[0].length, HOUSE_ART.rows.length], [90, 67]);
+});
+
+test('every kind of map has its tree, bush, ground and objects', () => {
+  for (const id of Object.keys(THEMES)) {
+    for (const art of [TREE_ART[id], BUSH_ART[id], GROUND_ART[id], ...PROP_ART[id]]) assert.ok(complete(art), id);
+    assert.deepEqual([TREE_ART[id][0], height(TREE_ART[id])], [64, 80]);
+    assert.ok(height(GROUND_ART[id]) >= 48, `${id} ground is three blocks deep`);
+    assert.ok(PROP_ART[id].length >= 4, `${id} objects`);
+  }
+  assert.ok(complete(THRONE_ART));
+  for (const roof of Object.values(HOUSE_ART.roofs)) assert.ok(complete([90, `${roof} ${HOUSE_ART.colors}`, HOUSE_ART.rows]));
+  assert.equal(HOUSE_ART.rows.split('/').length, 67);
 });

@@ -31,7 +31,7 @@ const SCREENS = `
       <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
     </dl>
     <p>On a touch screen, use the buttons at the bottom.</p>
-    <p>Land on slimes to defeat them. Keep off the spikes. Light lanterns to set your return point, then step into the portal.</p>
+    <p>Land on rotlings to defeat them. Keep off the spikes. Light lanterns to set your return point, then step into the portal.</p>
     <ul class="menu">${item('back', 'Back')}</ul>
   </div></section>
 

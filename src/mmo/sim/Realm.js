@@ -561,12 +561,12 @@ export class Realm {
     p.dirty = true;
   }
 
-  /** Every few minutes a golden slime appears somewhere, for everyone to hunt together. */
+  /** Every few minutes a cursed hoard, a chest that bites, appears somewhere for everyone to hunt together. */
   runEvent() {
     if (this.event && this.time > this.event.until) {
       this.zones.get(this.event.zone).mobs.delete(this.event.mob.id);
       this.event = null;
-      this.announce('The golden slime slipped away.');
+      this.announce('The cursed hoard crept away.');
     }
     if (this.time < this.eventAt) return;
     this.eventAt = this.time + EVENT_EVERY;
@@ -577,7 +577,7 @@ export class Realm {
     const mob = this.spawn(z, 'golden', homes[Math.floor(homes.length / 2)]);
     mob.temporary = true;
     this.event = { zone: id, mob, until: this.time + EVENT_LASTS };
-    this.announce(`World event: a golden slime appeared in ${ZONES[id].name}!`);
+    this.announce(`World event: a cursed hoard appeared in ${ZONES[id].name}!`);
   }
 }
 

@@ -34,6 +34,7 @@ export class Level {
     this.movers = [];
     this.crumbles = [];
     this.houses = data.houses ?? []; // [column, roof colour]
+    this.throne = data.throne; // its column, in a castle
 
     const chunks = data.chunks.map((chunk) => {
       const lines = chunk.map.split('\n').map((l) => l.trim()).filter(Boolean);

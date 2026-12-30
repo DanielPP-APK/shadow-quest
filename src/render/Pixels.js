@@ -43,6 +43,12 @@ export function paint(rows, colors) {
   return c;
 }
 
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+/** Draws a stored picture: [width, 'colours', rows, more frames]. Rows are joined with '/' and may stop early. */
+export function picture([width, colors, ...frames], frame = 0) {
+  return paint(frames[frame].split('/').map((r) => r.padEnd(width, '.')), Object.fromEntries(colors.split(' ').map((c, i) => [LETTERS[i], `#${c}`])));
+}
+
 /** An object (or list) whose parts are made when first used. `plain` holds parts that are ready. */
 export function lazy(makers, plain = {}) {
   const made = { ...plain };

@@ -41,7 +41,7 @@ export const ZONES = {
   keep: {
     name: "King's Hall", theme: 'royal', music: 'dusk', minLevel: 12, west: 'emberwood', east: 'crystal',
     chunks: [start(), flat(10), hill(), flat(26), pit(4), deck(), flat(44), finish()],
-    mobs: [['guard', 6]], bosses: [['champion', 3], ['king', 6]],
+    mobs: [['guard', 6]], bosses: [['champion', 3], ['king', 6]], throne: 113, // where the King waits
   },
   crystal: {
     name: 'Crystal Caves', theme: 'crystal', music: 'dusk', minLevel: 16, west: 'keep', east: 'frostpeak',

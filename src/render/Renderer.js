@@ -126,13 +126,13 @@ export class Renderer {
       const y = Math.round(p.y) - cam.drawY;
       if (p.kind === 'mover') {
         drawPlank(ctx, x, y, p.w, this.art.theme);
-        ctx.fillStyle = '#f0c04a';
+        ctx.fillStyle = '#80652d';
         ctx.fillRect(x + 1, y + 3, 3, 3);
         ctx.fillRect(x + p.w - 4, y + 3, 3, 3);
       } else if (p.active) {
         const shake = p.timer > 0 ? Math.round(Math.sin(this.time * 60)) : 0;
         drawPlank(ctx, x + shake, y, p.w, this.art.theme);
-        ctx.fillStyle = '#1a1423';
+        ctx.fillStyle = '#0a090e';
         for (let i = 5; i < p.w - 3; i += 11) {
           ctx.fillRect(x + shake + i, y + 1, 1, 4);
           ctx.fillRect(x + shake + i + 1, y + 4, 1, 4);
@@ -151,14 +151,14 @@ export class Renderer {
       const x = cp.x - cam.drawX;
       const y = cp.y + TILE - 30 - cam.drawY;
       const lit = i <= world.checkpoint;
-      if (lit) this.glow(x + 8, y + 7, 22 + Math.round(Math.sin(this.time * 5)), '#ffd84a');
+      if (lit) this.glow(x + 8, y + 7, 22 + Math.round(Math.sin(this.time * 5)), '#e0501a');
       ctx.drawImage(lit ? sprites.lanternOn : sprites.lanternOff, x, y);
     });
     const e = world.level.exit;
     if (this.onScreen(e.x - 40, 90)) {
       const x = e.x + 5 - cam.drawX;
       const y = e.y + 28 - cam.drawY;
-      this.glow(x, y - 22, 38 + Math.round(Math.sin(this.time * 3) * 2), '#b06cf5');
+      this.glow(x, y - 22, 38 + Math.round(Math.sin(this.time * 3) * 2), '#a01430');
       ctx.drawImage(sprites.portal[Math.floor(this.time * 12) % 12], x - 20, y - 48);
     }
   }
@@ -200,8 +200,8 @@ export class Renderer {
       if (!this.onScreen(e.x - 4, 20) || e.deadTime > 0.4) continue;
       const set = sprites[e.kind];
       let img = set.flat;
-      if (e.alive) img = !e.grounded || Math.floor(e.anim * 4) % 2 ? set.tall : set.wide;
-      ctx.drawImage(img, Math.round(e.x) - 2 - cam.drawX, Math.round(e.y) - 2 - cam.drawY);
+      if (e.alive) img = set.frames[!e.grounded || Math.floor(e.anim * 4) % 2 ? 1 : 0][e.dir < 0 ? 'left' : 'right'];
+      ctx.drawImage(img, Math.round(e.x + 6 - img.width / 2) - cam.drawX, Math.round(e.y + 10) - img.height - cam.drawY);
     }
   }
 
@@ -238,7 +238,7 @@ export class Renderer {
       const sag = (1 - wind) * i * 0.9 - rise * i * 0.8;
       const wave = Math.sin(this.time * 11 - i * 0.9) * (0.4 + wind) * i * 0.22;
       const sx = neckX - p.facing * Math.round(i * (0.45 + wind * 0.75));
-      ctx.fillStyle = i > 4 ? '#97263f' : '#d8394c';
+      ctx.fillStyle = i > 4 ? '#3a0406' : '#7a1014';
       ctx.fillRect(sx, y + 13 + Math.round(sag + wave), 2, 2);
     }
   }
@@ -273,7 +273,7 @@ export class Renderer {
     const x = Math.round(p.x + p.w / 2) - cam.drawX;
     const y = Math.round(p.y + p.h / 2) - cam.drawY;
     const r = Math.max(0, this.iris) * Math.hypot(Math.max(x, cam.w - x), Math.max(y, cam.h - y));
-    ctx.fillStyle = '#0d1a1c';
+    ctx.fillStyle = '#07060a';
     for (let row = 0; row < cam.h; row += 2) {
       const d = row - y;
       const half = r > Math.abs(d) ? Math.round(Math.sqrt(r * r - d * d)) : -1;

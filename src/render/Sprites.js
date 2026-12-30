@@ -5,7 +5,7 @@ import { HERO_ART, HERO_COLORS } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
 import { PORTRAITS } from './PortraitArt.js';
-import { disc, lazy, makeCanvas, paint } from './Pixels.js';
+import { disc, lazy, makeCanvas, paint, picture } from './Pixels.js';
 
 // Original sprites, written as pixel maps. Each letter is a palette entry.
 const COIN = [
@@ -13,11 +13,11 @@ const COIN = [
   ['...kkkk...', '...kyyk...', '..kyWyok..', '..kWyyok..', '..kWyyok..', '..kyyyok..', '..kyyyok..', '..kyyook..', '...kook...', '...kkkk...'],
   ['....kk....', '...kyok...', '...kyok...', '...kWok...', '...kWok...', '...kyok...', '...kyok...', '...kyok...', '...kyok...', '....kk....'],
 ];
-const COIN_COLORS = { k: '#6b3a12', y: '#ffcf3f', W: '#fff6b8', o: '#e08e1f' };
+const COIN_COLORS = { k: '#1c130a', y: '#9a7a38', W: '#dcc478', o: '#5a4220' };
 
 const HEART = ['.kk...kk.', 'kwrkkkrrk', 'kwrrkrrrk', 'krrrrrrrk', 'krrrrrrdk', '.krrrrdk.', '..krrdk..', '...kdk...', '....k....'];
-const HEART_COLORS = { k: '#1a1423', r: '#ee4055', w: '#ffc2c2', d: '#a92744' };
-const HEART_EMPTY = { k: '#1a1423', r: '#3b3a52', w: '#565676', d: '#2c2b40' };
+const HEART_COLORS = { k: '#0a090e', r: '#9c1418', w: '#d8644c', d: '#4a0000' };
+const HEART_EMPTY = { k: '#0a090e', r: '#25232a', w: '#3b3a44', d: '#17151d' };
 
 const FONT = {
   '+': ['...', '.x.', 'xxx', '.x.', '...'], 0: ['xxx', 'x.x', 'x.x', 'x.x', 'xxx'],
@@ -53,7 +53,7 @@ export function pointsLabel(text, color) {
       for (let x = 0; x < 3; x++) if (row[x] === 'x') ctx.fillRect(1 + i * 4 + x + dx, 1 + y + dy, 1, 1);
     }));
   };
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) stamp(dx, dy, '#1a1423');
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) stamp(dx, dy, '#0a090e');
   stamp(0, 0, color);
   return c;
 }
@@ -66,20 +66,20 @@ export function coinImage() {
   return paint(COIN[0], COIN_COLORS);
 }
 
-/** The gateway: a stone arch around a swirl. Frames loop seamlessly. */
-/** A pale stone arch with a glowing rune; the rune slowly bends and pulses. */
+/** The gateway: a black stone arch with a horned skull on top, and a red whirl inside. Frames loop seamlessly. */
 function portalFrame(f) {
-  const stone = { dark: '#5b4a86', mid: '#9384c4', light: '#cfc4f2' };
-  const inside = ['#1c0b3c', '#2a1058', '#3b1878'];
+  const stone = { dark: '#16141c', mid: '#2f2c38', light: '#575364' };
+  const inside = ['#0a0206', '#2a0410', '#5c0a1c', '#a01430'];
   const c = makeCanvas(40, 48);
   const ctx = c.getContext('2d');
   const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-  // Small spikes around the crown.
-  for (const [x, y] of [[8, 5], [14, 1], [20, 0], [26, 1], [32, 5]]) {
-    box(x - 2, y, 5, 6, '#1a1423');
-    box(x - 1, y + 1, 3, 5, stone.light);
+  // Thorns around the crown.
+  for (const [x, y] of [[5, 9], [10, 3], [30, 3], [35, 9]]) {
+    box(x - 2, y, 5, 8, '#0a090e');
+    box(x - 1, y + 2, 3, 6, stone.mid);
+    box(x, y + 1, 1, 6, stone.light);
   }
-  disc(ctx, 20, 20, 17, '#1a1423');
+  disc(ctx, 20, 20, 17, '#0a090e');
   ctx.fillRect(2, 20, 37, 28);
   disc(ctx, 20, 20, 16, stone.mid);
   ctx.fillRect(3, 20, 35, 27);
@@ -94,25 +94,31 @@ function portalFrame(f) {
     const t = Math.PI + (a / 7) * Math.PI;
     for (let r = 12; r < 17; r++) ctx.fillRect(Math.round(20 + Math.cos(t) * r), Math.round(20 + Math.sin(t) * r), 1, 1);
   }
-  disc(ctx, 20, 20, 11, '#1a1423');
-  ctx.fillRect(9, 20, 23, 28);
-  disc(ctx, 20, 20, 10, inside[0]);
-  ctx.fillRect(10, 20, 21, 28);
-  const turn = (f / 12) * Math.PI * 2;
-  for (let y = 11; y < 48; y++) {
-    for (let x = 10; x < 31; x++) {
-      if (y < 20 && (x - 20) ** 2 + (y - 20) ** 2 > 100) continue;
-      const near = Math.hypot((x - 20) / 9, (y - 29) / 17) + Math.sin(turn + y * 0.5 + x * 0.3) * 0.12;
-      if (near < 0.9) box(x, y, 1, 1, inside[near < 0.55 ? 2 : 1]);
+  // Runes on the posts, lit one after another.
+  for (let i = 0; i < 4; i++) {
+    const lit = (f + i * 3) % 12 < 6 ? '#e0283c' : '#5c0a1c';
+    for (const x of [5, 34]) {
+      box(x, 25 + i * 6, 2, 1, lit);
+      box(x + (i % 2), 26 + i * 6, 1, 2, lit);
     }
   }
-  // The rune: an S with curled ends.
-  const line = [];
-  for (let t = 0; t <= 1; t += 0.02) line.push([20 - Math.sin(t * Math.PI * 2) * (5 + Math.sin(turn)), 19 + t * 20]);
-  for (let t = 0; t <= 1; t += 0.1) line.push([20 + t * 4, 19 - Math.sin(t * Math.PI) * 2 + t * 2], [20 - t * 4, 39 + Math.sin(t * Math.PI) * 2 - t * 2]);
-  for (const [grow, color] of [[2, '#7a3fd6'], [1, '#c98bff'], [0, '#f6e6ff']]) {
-    for (const [x, y] of line) box(Math.round(x) - (grow ? 1 : 0), Math.round(y) - (grow === 2 ? 1 : 0), grow + 1, grow + 1, color);
+  disc(ctx, 20, 20, 11, '#0a090e');
+  ctx.fillRect(9, 20, 23, 28);
+  const turn = (f / 12) * Math.PI * 2;
+  for (let y = 10; y < 48; y++) {
+    for (let x = 10; x < 31; x++) {
+      if (y < 20 && (x - 20) ** 2 + (y - 20) ** 2 > 108) continue;
+      const dx = (x - 20) / 10;
+      const dy = (y - 29) / 18;
+      const far = Math.hypot(dx, dy);
+      const whirl = Math.sin(Math.atan2(dy, dx) * 2 + far * 9 - turn);
+      box(x, y, 1, 1, inside[far > 0.95 ? 0 : far < 0.16 ? 0 : whirl > 0.75 ? 3 : whirl > 0.1 ? 2 : whirl > -0.6 ? 1 : 0]);
+    }
   }
+  // The keystone: a horned skull that looks at whoever comes near.
+  const skull = ['k...........k', 'bk.kkkkkkk.kb', 'dbkbbwwwbbkbd', 'kddbbbbbbbddk', '.kkbkkbkkbkk.', '..kbkebekbk..', '..kbbbkbbbk..', '...kbdbdbk...', '....kkkkk....'];
+  const tones = { k: '#0a090e', b: '#c9c1a8', w: '#e6dfc8', d: '#6b5d48', e: '#ff2a3c' };
+  skull.forEach((row, y) => [...row].forEach((ch, x) => { if (tones[ch]) box(14 + x, y, 1, 1, tones[ch]); }));
   return c;
 }
 
@@ -120,16 +126,16 @@ function lantern(lit) {
   const c = makeCanvas(16, 30);
   const ctx = c.getContext('2d');
   const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-  box(6, 11, 4, 19, '#1a1423');
-  box(7, 12, 2, 18, '#8a5f3c');
-  box(4, 27, 8, 3, '#1a1423');
-  box(5, 28, 6, 2, '#7d8593');
-  box(3, 2, 10, 11, '#1a1423');
-  box(5, 0, 6, 3, '#1a1423');
-  box(6, 1, 4, 1, '#7d8593');
-  box(4, 3, 8, 9, lit ? '#ffb52e' : '#39405a');
-  box(6, 5, 4, 6, lit ? '#ffe98a' : '#4a5374');
-  if (lit) box(7, 7, 2, 3, '#ffffff');
+  box(6, 11, 4, 19, '#0a090e');
+  box(7, 12, 2, 18, '#3b3a44');
+  box(4, 27, 8, 3, '#0a090e');
+  box(5, 28, 6, 2, '#5b5c68');
+  box(3, 2, 10, 11, '#0a090e');
+  box(5, 0, 6, 3, '#0a090e');
+  box(6, 1, 4, 1, '#5b5c68');
+  box(4, 3, 8, 9, lit ? '#7a1418' : '#1c1a22');
+  box(6, 5, 4, 6, lit ? '#e0501a' : '#2c2a34');
+  if (lit) box(7, 7, 2, 3, '#ffd878');
   return c;
 }
 
@@ -156,15 +162,11 @@ export function heroSprites(kind = 'warrior', colors = {}) {
   return poses((pose) => paint(art.frames[pose], palette));
 }
 
-/** A monster standing tall and slightly squashed; it breathes by switching between the two. */
-export function monsterSprites(kind) {
-  const { rows, colors } = MONSTER_ART[kind];
-  const squash = Math.max(1, Math.round(rows.length / 26));
-  // Rows just above the bottom edge hold no part of the face.
-  const cut = rows.length - 2 - squash;
-  const tall = paint(rows, colors);
-  return { tall, wide: paint([...rows.slice(0, cut), ...rows.slice(cut + squash)], colors) };
-}
+/** A monster's two frames, looking right and left. */
+export const monsterSprites = (kind) => lazy([0, 1].map((frame) => () => {
+  const views = lazy({ right: () => picture(MONSTER_ART[kind], frame), left: () => mirror(views.right) });
+  return views;
+}));
 
 /** A new hero with their first weapon, cropped for the class cards. */
 export function heroPicture(kind) {
@@ -288,23 +290,23 @@ export const gearSprites = (kind, weapon, armor, step) =>
 
 export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
 
-/** The classic levels draw every slime in a 16 by 12 box. */
-function classicSlime(kind) {
-  const { tall, wide } = monsterSprites(kind);
-  const box = (img, w, h) => {
-    const c = makeCanvas(16, 12);
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, Math.floor((16 - w) / 2), 12 - h, w, h);
-    return c;
-  };
-  return { tall: box(tall, tall.width, tall.height), wide: box(wide, wide.width, wide.height), flat: box(wide, 16, 4) };
+/** For the classic levels: also crushed, for a moment. */
+function classicMonster(kind) {
+  const frames = monsterSprites(kind);
+  return lazy({
+    flat: () => {
+      const { right } = frames[0];
+      const c = makeCanvas(right.width, 5);
+      c.getContext('2d').drawImage(right, 0, 0, right.width, 5);
+      return c;
+    },
+  }, { frames });
 }
 
 export const createSprites = () => lazy({
   hero: () => heroSprites(),
-  slime: () => classicSlime('slime'),
-  shade: () => classicSlime('shade'),
+  slime: () => classicMonster('slime'),
+  shade: () => classicMonster('shade'),
   coin: () => {
     const coins = COIN.map((rows) => paint(rows, COIN_COLORS));
     return [coins[0], coins[1], coins[2], mirror(coins[1])];

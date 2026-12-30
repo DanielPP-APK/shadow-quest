@@ -1,6 +1,6 @@
 # Shadow Quest
 
-A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through seven areas and face the Slime King and the Shadow Emperor, alone or with other players. The original two-level platformer is still here under "Classic levels".
+A pixel-art online role-playing game that runs in the browser. Pick a class, take quests in Hollowbrook, fight through seven areas and face the Rotten King and the Shadow Emperor, alone or with other players. The original two-level platformer is still here under "Classic levels".
 
 Built with HTML5 Canvas, plain JavaScript and Vite, without a game engine. Solo play needs no server and saves in the browser. The online world is a small Cloudflare Worker with one Durable Object. All art and audio is drawn in code, with the heroes, townspeople and monsters traced from the project's own character sheets (`src/render/*Art.js`); the two fonts (Jacquard 24, Pixelify Sans) are open source under the SIL Open Font License and are bundled with the build.
 
@@ -41,16 +41,16 @@ On a phone the game is played sideways. Held upright, it shows a message to turn
 
 - Classes: warrior, mage and healer, each with four skills. The highest level is 30.
 - 21 quests, 12 bosses, 13 other monsters and 56 items, 27 of them weapons. Areas open at levels 1, 4, 8, 12, 16, 20 and 24.
-- Online only: chat, parties of up to four, trading, guilds of up to 30, and golden slime events.
+- Online only: chat, parties of up to four, trading, guilds of up to 30, and cursed hoard events.
 - There are no passwords. Each online hero has a secret key, kept in the browser that made it. Copy it under Online world > "Move or delete a hero" to play elsewhere. A lost key cannot be recovered.
 - The server decides fights, loot, gold and trades, and rejects impossible movement. It stores the hero, its guild and a hash of the key.
 - Chat has rate limits and a personal block list, but no word filter or reporting. Someone should look after a public world.
 
 ## Classic rules
 
-- You have 3 hearts per level. Slimes, spikes and pits each cost one, and you are briefly invincible after a hit.
+- You have 3 hearts per level. Rotlings, spikes and pits each cost one, and you are briefly invincible after a hit.
 - After a pit you return to the last lantern you lit.
-- Coin: 10. Slime: 50. Shade: 80. Finishing a level: 200, plus 100 per heart left.
+- Coin: 10. Rotling: 50. Shade: 80. Finishing a level: 200, plus 100 per heart left.
 - After Game Over you restart the current level with the score you had when you entered it.
 
 ## Deploy

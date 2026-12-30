@@ -420,7 +420,7 @@ export class Ui {
         return h('article', {}, h('h3', {}, q.name), h('p', {}, q.text), h('p', { class: 'goal' }, questReady(c, id) ? `Return to ${NPCS[q.turnIn ?? q.giver].name}` : goalText(q, n)));
       }),
       next && h('p', {}, `${NPCS[next.giver].name} has work for you.`),
-      !next && !Object.keys(c.quests.active).length && h('p', {}, 'You have finished every quest. The bosses still return, and golden slimes still roam.'),
+      !next && !Object.keys(c.quests.active).length && h('p', {}, 'You have finished every quest. The bosses still return, and cursed hoards still roam.'),
       c.quests.done.length > 0 && h('p', { class: 'note' }, `Finished: ${c.quests.done.map((id) => QUEST[id].name).join(', ')}`),
     ]];
   }

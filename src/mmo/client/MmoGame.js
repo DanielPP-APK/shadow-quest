@@ -169,7 +169,7 @@ export class MmoGame {
       case 'cd': this.cooldowns[msg.id] = { until: this.time + msg.s, total: msg.s }; return;
       case 'loot': {
         const { me } = this.view;
-        if (me) this.renderer.label(`+${msg.gold}`, msg.x, msg.y - 12, '#ffcf3f', 1.2);
+        if (me) this.renderer.label(`+${msg.gold}`, msg.x, msg.y - 12, '#e8c060', 1.2);
         this.audio.play('coin');
         for (const id of msg.items) this.ui.log({ ch: 'loot', text: `You found ${ITEMS[id].name}.` });
         return;
@@ -275,21 +275,22 @@ export class MmoGame {
       const m = view.mobs.get(e.m);
       if (!m) return;
       m.flash = 0.1;
-      renderer.label(`${e.d}${e.c ? '!' : ''}`, m.x + m.w / 2 + (Math.random() - 0.5) * 12, m.y - 10, e.c ? '#ffcf3f' : '#ffffff');
-      particles.burst(m.x + m.w / 2, m.y + m.h / 2, 5, ['#ffffff', MONSTERS[m.kind].colors.g], { speed: 80, life: 0.35 });
+      renderer.label(`${e.d}${e.c ? '!' : ''}`, m.x + m.w / 2 + (Math.random() - 0.5) * 12, m.y - 10, e.c ? '#ff8a3a' : '#e6dfc8');
+      particles.burst(m.x + m.w / 2, m.y + m.h / 2, 5, MONSTERS[m.kind].blood, { speed: 80, life: 0.4 });
       audio.play('hit');
     } else if (e.k === 'die') {
       const m = view.mobs.get(e.m);
       const def = MONSTERS[e.mk];
-      const mob = { id: e.m, kind: e.mk, x: e.x, y: e.y, hp: 0 };
-      renderer.effect({ kind: 'squash', mob, x: e.x, y: e.y, color: '#fff', life: 0.35 });
-      particles.burst(e.x + (m?.w ?? 12) / 2, e.y + 6, def.boss ? 60 : 16, [def.colors.g, def.colors.G, '#ffffff'], { speed: def.boss ? 170 : 95, life: def.boss ? 1 : 0.5 });
+      const mob = { id: e.m, kind: e.mk, x: e.x, y: e.y, hp: 0, dir: m?.dir ?? 1 };
+      renderer.effect({ kind: 'fall', mob, x: e.x, y: e.y, life: def.boss ? 1.2 : 0.45 });
+      particles.burst(e.x + (m?.w ?? 12) / 2, e.y + 6, def.boss ? 60 : 16, [...def.blood, '#0a090e'], { speed: def.boss ? 150 : 80, life: def.boss ? 1.2 : 0.6 });
+      if (def.boss) renderer.danger = 1;
       audio.play(def.boss ? 'victory' : 'stomp');
     } else if (e.k === 'hurt') {
       const p = this.who(e.n);
       if (!p) return;
       renderer.label(`-${e.d}`, p.x + 4, p.y - 19, '#ff7f7f');
-      particles.burst(p.x + 4, p.y + 8, 10, ['#ee4055', '#ffffff'], { speed: 90 });
+      particles.burst(p.x + 4, p.y + 8, 10, ['#8b0000', '#d8303c'], { speed: 90 });
       if (p !== me || me.dead) return;
       audio.play('hurt');
       if (!this.calm.matches) this.camera.shake = 3;
@@ -302,18 +303,18 @@ export class MmoGame {
     } else if (e.k === 'heal') {
       const p = this.who(e.n);
       if (!p) return;
-      renderer.label(`+${e.d}`, p.x + 4, p.y - 19, e.mp ? '#8fc4ff' : '#8ff0a8');
-      particles.burst(p.x + 4, p.y + 10, 10, e.mp ? ['#8fc4ff', '#ffffff'] : ['#8ff0a8', '#ffffff'], { speed: 40, gravity: -60, life: 0.7 });
+      renderer.label(`+${e.d}`, p.x + 4, p.y - 19, e.mp ? '#8fc4ff' : '#9ad06a');
+      particles.burst(p.x + 4, p.y + 10, 10, e.mp ? ['#8fc4ff', '#ffffff'] : ['#9ad06a', '#ffffff'], { speed: 40, gravity: -60, life: 0.7 });
       if (p === me) audio.play('heal');
     } else if (e.k === 'level') {
       const p = this.who(e.n);
       if (!p) return;
-      renderer.label('Level up!', p.x + 4, p.y - 32, '#ffcf3f', 1.8);
-      renderer.effect({ kind: 'ring', x: p.x + 4, y: p.y + 8, r: 50, color: '#ffcf3f', life: 0.7 });
-      particles.burst(p.x + 4, p.y + 8, 40, ['#ffcf3f', '#fff6b8', '#ffffff'], { speed: 110, gravity: -40, life: 1 });
+      renderer.label('Level up!', p.x + 4, p.y - 32, '#e8c060', 1.8);
+      renderer.effect({ kind: 'ring', x: p.x + 4, y: p.y + 8, r: 50, color: '#e8c060', life: 0.7 });
+      particles.burst(p.x + 4, p.y + 8, 40, ['#b08f45', '#dcc478', '#8b0000'], { speed: 110, gravity: -40, life: 1 });
       if (p === me) audio.play('level');
     } else if (e.k === 'slam') {
-      renderer.effect({ kind: 'wave', x: e.x, y: e.y, color: '#ffcf3f', life: 0.4 });
+      renderer.effect({ kind: 'wave', x: e.x, y: e.y, life: 0.45 });
       if (!this.calm.matches) this.camera.shake = 6;
       audio.play('slam');
     } else if (e.k === 'windup') audio.play('crumble');
@@ -323,7 +324,7 @@ export class MmoGame {
   moved(type, x, y) {
     if (type === 'jump' || type === 'land') {
       this.audio.play(type);
-      this.particles.burst(x, y, 4, ['#d8c9a0', '#b5a27a'], { speed: 28, gravity: 70, life: 0.28, up: 4 });
+      this.particles.burst(x, y, 4, ['#4a4038', '#2b2622'], { speed: 28, gravity: 70, life: 0.28, up: 4 });
     }
   }
 

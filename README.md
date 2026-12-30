@@ -35,7 +35,7 @@ Open the address Vite prints. Opening `index.html` straight from disk does not w
 | Chat | Enter (`/w name message` whispers) | Chat button |
 | Menu | Esc | Menu button |
 
-On a phone the game is played sideways. Held upright, it shows a message to turn the phone, and solo play waits.
+On a phone the game is played sideways. Held upright, it shows a message to turn the phone, and solo play waits. **Full screen** in the menu hides the browser's bars (Android and computers; iPhones do not allow it).
 
 ## Online game
 

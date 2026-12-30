@@ -587,6 +587,23 @@ export class Ui {
     return h('section', { class: 'panel', 'aria-label': title }, h('div', { class: 'board' }, h('h2', {}, title), ...body));
   }
 
+  /** Hides the browser's own bars. Left out where the browser cannot, as on iPhones. */
+  fullScreen() {
+    if (!document.fullscreenEnabled) return null;
+    const el = this.pick('', async () => {
+      try {
+        if (document.fullscreenElement) return await document.exitFullscreen();
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch { el.lastChild.textContent = 'Full screen is blocked here'; return; }
+      // Phones can also be kept sideways now; other devices refuse, which is fine.
+      if (this.game.usesTouch) screen.orientation?.lock?.('landscape').catch(() => {});
+    });
+    const label = () => { el.lastChild.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; };
+    label();
+    document.onfullscreenchange = label; // only one menu is open at a time
+    return el;
+  }
+
   titlePage() {
     const solo = loadSolo();
     return h('section', { 'data-screen': 'main', 'aria-label': 'Shadow Quest' },
@@ -595,6 +612,7 @@ export class Ui {
         solo && this.pick(`Continue as ${solo.name}, level ${solo.level}`, () => this.game.playSolo(loadSolo())),
         this.pick('Online world', () => this.screen('online')),
         this.pick('New solo hero', () => this.screen('create', { replace: solo })),
+        this.fullScreen(),
         this.pick('Classic levels', () => { location.href = './classic.html'; }),
         this.pick('Settings', () => this.screen('settings')),
         this.pick('How to play', () => this.screen('help'))));
@@ -705,7 +723,7 @@ export class Ui {
   pausePage() {
     const solo = !this.game.link.online;
     return this.panel(solo ? 'Paused' : 'Menu', !solo && h('p', { class: 'note' }, 'The world keeps moving while this is open.'), this.menu(
-      this.pick('Resume', () => this.screen(null)), this.pick('Settings', () => this.screen('settings')), this.pick('How to play', () => this.screen('help')), this.pick('Save and leave', () => this.game.showTitle())));
+      this.pick('Resume', () => this.screen(null)), this.fullScreen(), this.pick('Settings', () => this.screen('settings')), this.pick('How to play', () => this.screen('help')), this.pick('Save and leave', () => this.game.showTitle())));
   }
 
   deadPage() {

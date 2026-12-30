@@ -20,6 +20,7 @@ const STEP = 1 / 120;
 const MOVE_EVERY = 0.1;
 const SWING = 0.22;
 const REACH = 40;
+const EARLY = 0.4; // a skill pressed this many seconds too soon still goes off
 
 /** The first quest not yet started, if everything before it is done. */
 export function nextQuest(c) {
@@ -44,7 +45,8 @@ export class MmoGame {
     this.sheet = null; // the latest character sheet from the world
     this.time = 0;
     this.cooldowns = {};
-    this.held = new Set();
+    this.held = new Map(); // key or finger -> the skill it keeps using
+    this.queued = null; // a skill pressed just before it was ready
     this.ui = new Ui(this, { hud, menus });
     this.renderer.resize();
     this.showTitle();
@@ -62,6 +64,11 @@ export class MmoGame {
     window.addEventListener('keydown', (e) => this.key(e));
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
     window.addEventListener('blur', () => this.held.clear());
+    // Fingers may slide off a button, or the button may be redrawn, so letting go counts anywhere.
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => this.held.delete(e.pointerId));
+    this.renderer.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button === 0) this.press(e.pointerId, 0);
+    });
     window.addEventListener('resize', () => {
       this.renderer.resize();
       this.camera.snapTo(this.view.me ?? { x: 0, y: 0, w: 0, h: 0 }, this.view.map.level);
@@ -323,8 +330,8 @@ export class MmoGame {
     }
     const slot = { KeyJ: 0, Digit1: 0, Digit2: 1, KeyK: 1, Digit3: 2, KeyL: 2, Digit4: 3 }[e.code];
     if (slot !== undefined) {
-      this.held.add(e.code);
-      if (!e.repeat) this.useSkill(slot);
+      if (e.repeat) this.held.set(e.code, slot);
+      else this.press(e.code, slot);
       return;
     }
     if (e.repeat) return;
@@ -342,12 +349,32 @@ export class MmoGame {
 
   ready(id) { return (this.cooldowns[id]?.until ?? 0) <= this.time; }
 
+  /** Uses a skill now, and again whenever it is ready until the key or finger is lifted. */
+  press(source, slot) {
+    if (!this.playing || this.ui.current) return;
+    this.held.set(source, slot);
+    this.useSkill(slot);
+  }
+
+  repeatSkills() {
+    const { c } = this.sheet;
+    const { skills } = CLASSES[c.cls];
+    for (const i of new Set([this.queued, ...this.held.values()])) {
+      if (i === null || !this.ready(skills[i].id)) continue;
+      if (i === this.queued) this.queued = null;
+      if (c.level >= skills[i].level && c.mp >= skills[i].mp) this.useSkill(i);
+    }
+  }
+
   useSkill(i) {
     const { me } = this.view;
     if (!me || me.dead || !this.sheet) return;
     const { c } = this.sheet;
     const skill = CLASSES[c.cls].skills[i];
-    if (!this.ready(skill.id)) return;
+    if (!this.ready(skill.id)) {
+      if (this.cooldowns[skill.id].until - this.time < EARLY) this.queued = i;
+      return;
+    }
     if (c.level < skill.level) return this.ui.toast(`${skill.name} unlocks at level ${skill.level}.`);
     if (c.mp < skill.mp) return this.ui.toast('Not enough mana.');
     // Hold the button briefly here too, so a slow connection does not cause repeats.
@@ -438,11 +465,8 @@ export class MmoGame {
       this.tryStomp(me);
     }
     me.swing = Math.max(0, me.swing - dt);
-    if (active) {
-      for (const code of this.held) {
-        if (code === 'KeyJ' || code === 'Digit1') { if (this.sheet && this.ready(CLASSES[this.sheet.c.cls].skills[0].id)) this.useSkill(0); }
-      }
-    }
+    if (!active) this.queued = null;
+    else if (this.sheet) this.repeatSkills();
 
     // Other players and monsters glide towards their last known place.
     const k = 1 - Math.exp(-16 * dt);

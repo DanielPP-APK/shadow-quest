@@ -90,7 +90,10 @@ export class Ui {
     this.chatForm = h('form', { hidden: true, onsubmit: (e) => { e.preventDefault(); this.sendChat(); } }, this.channelBox, this.chatInput, button('Send', () => this.sendChat(), { class: 'small' }));
     this.xpFill = h('i');
     this.xpText = h('span');
-    this.skillBox = h('div', { class: 'skills' });
+    this.skillBox = h('div', { class: 'skills', oncontextmenu: (e) => e.preventDefault() });
+    this.attackIcon = h('img', { class: 'px', alt: '' });
+    this.attack = h('button', { type: 'button', tabindex: '-1', class: 'attack', 'aria-label': 'Attack', ...this.holdSkill(0) }, this.attackIcon);
+    this.game.touch.append(this.attack);
     this.askBox = h('div', { class: 'ask', hidden: true, role: 'alertdialog', 'aria-label': 'Invitation' });
     this.windowBox = h('section', { class: 'window', hidden: true });
     this.tradeBox = h('section', { class: 'window trade', hidden: true, 'aria-label': 'Trade' });
@@ -143,19 +146,35 @@ export class Ui {
     this.refresh();
   }
 
+  /** Handlers for a button that works on touch, not on release, and repeats while held. */
+  holdSkill(i) {
+    return {
+      onpointerdown: (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        document.activeElement?.blur();
+        this.game.press(e.pointerId, i);
+      },
+      onmousedown: (e) => e.preventDefault(), // keeps the focus, so Space still jumps
+      ondragstart: (e) => e.preventDefault(),
+      onclick: (e) => { if (e.detail === 0) this.game.useSkill(i); }, // keyboard and screen readers
+    };
+  }
+
   skills() {
     const { c } = this.game.sheet;
     const count = (kind) => c.bag.reduce((n, s) => n + (ITEMS[s.id].slot === 'use' && ITEMS[s.id][kind] ? s.n : 0), 0);
     const key = `${c.cls}${c.level}|${count('hp')}|${count('mp')}`;
     if (key === this.skillKey) return;
     this.skillKey = key;
-    const make = (id, icon, label, hint, onclick, locked, badge) => {
+    const make = (id, icon, label, hint, on, locked, badge) => {
       const shade = h('i', { class: 'shade' });
-      const el = button([h('img', { class: 'px', alt: '', src: ITEMS[icon] ? itemPicture(icon) : iconImage(icon) }), shade, h('kbd', {}, hint), badge !== undefined && h('small', {}, String(badge))], onclick, { title: label, 'aria-label': label, class: locked ? 'locked' : '' });
+      const el = button([h('img', { class: 'px', alt: '', src: ITEMS[icon] ? itemPicture(icon) : iconImage(icon) }), shade, h('kbd', {}, hint), badge !== undefined && h('small', {}, String(badge))], undefined, { ...on, title: label, 'aria-label': label, class: locked ? 'locked' : '' });
       return { id, el, shade };
     };
-    this.slots = CLASSES[c.cls].skills.map((s, i) => make(s.id, s.icon, c.level < s.level ? `${s.name}, unlocks at level ${s.level}` : `${s.name}${s.mp ? `, ${s.mp} mana` : ''}`, String(i + 1), () => this.game.useSkill(i), c.level < s.level));
-    this.slots.push(make('potion', 'hp1', 'Health potion', 'R', () => this.game.drink('hp'), false, count('hp')), make('potion', 'mp1', 'Mana potion', 'F', () => this.game.drink('mp'), false, count('mp')));
+    this.slots = CLASSES[c.cls].skills.map((s, i) => make(s.id, s.icon, c.level < s.level ? `${s.name}, unlocks at level ${s.level}` : `${s.name}${s.mp ? `, ${s.mp} mana` : ''}`, String(i + 1), this.holdSkill(i), c.level < s.level));
+    this.attackIcon.src = iconImage(CLASSES[c.cls].skills[0].icon);
+    this.slots.push(make('potion', 'hp1', 'Health potion', 'R', { onclick: () => this.game.drink('hp') }, false, count('hp')), make('potion', 'mp1', 'Mana potion', 'F', { onclick: () => this.game.drink('mp') }, false, count('mp')));
     this.skillBox.replaceChildren(...this.slots.map((s) => s.el));
   }
 
@@ -190,6 +209,8 @@ export class Ui {
   frame(dt) {
     const { game } = this;
     if (!game.view.me || !game.sheet) return;
+    const attacking = [...game.held.values()].includes(0);
+    if (this.attacking !== attacking) this.attack.classList.toggle('down', this.attacking = attacking);
     for (const slot of this.slots ?? []) {
       const cd = game.cooldowns[slot.id];
       const left = cd ? Math.max(0, (cd.until - game.time) / cd.total) : 0;
@@ -656,7 +677,7 @@ export class Ui {
   }
 
   helpPage() {
-    const keys = [['A D', 'Move'], ['Space', 'Jump. Land on monsters to stomp them'], ['J or 1', 'Attack'], ['2 3 4', 'Skills'], ['R F', 'Health and mana potion'], ['E', 'Talk, or use a portal'], ['B C Q P M', 'Bag, hero, quests, social, map'], ['Enter', 'Chat'], ['Esc', 'Menu']];
+    const keys = [['A D', 'Move'], ['Space', 'Jump. Land on monsters to stomp them'], ['J or 1', 'Attack. Hold to keep attacking, or hold the left mouse button'], ['2 3 4', 'Skills. Hold to repeat'], ['R F', 'Health and mana potion'], ['E', 'Talk, or use a portal'], ['B C Q P M', 'Bag, hero, quests, social, map'], ['Enter', 'Chat'], ['Esc', 'Menu']];
     return this.panel('How to play', h('dl', { class: 'keys' }, keys.map(([k, v]) => [h('dt', {}, k.split(' ').map((s) => (s === 'or' ? ' or ' : h('kbd', {}, s)))), h('dd', {}, v)])),
       h('p', {}, 'A gold ! or ? marks who has work or a reward for you. When a boss flashes, jump: its slam only hits what stands on the ground.'),
       this.menu(this.pick('Back', () => this.screen(this.game.playing ? 'pause' : 'title'))));

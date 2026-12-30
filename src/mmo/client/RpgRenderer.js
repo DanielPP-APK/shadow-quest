@@ -1,6 +1,6 @@
 import { makeCanvas } from '../../render/Pixels.js';
 import { Renderer } from '../../render/Renderer.js';
-import { gearSprites, hatRise, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
+import { folkSprites, hatRise, heroSprites, monsterSprites, SWING_STEPS } from '../../render/Sprites.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { NPCS } from '../data/zones.js';
@@ -29,7 +29,7 @@ export class RpgRenderer extends Renderer {
     this.effects = [];
     this.labels = [];
     this.heroes = {};
-    for (const [id, npc] of Object.entries(NPCS)) this.heroes[id] = heroSprites(npc.look, npc.colors);
+    for (const id of Object.keys(NPCS)) this.heroes[id] = folkSprites(id);
     this.geared = {};
     this.monsters = {}; // drawn when first met
     this.danger = 0; // how red the edges of the screen are
@@ -129,7 +129,8 @@ export class RpgRenderer extends Renderer {
     const set = this.heroes[n.id];
     const frame = (this.time + n.x) % 3.4 < 0.14 ? set.blink : set.idle;
     const right = !this.view.me || this.view.me.x > n.x;
-    ctx.drawImage(right ? frame.right : frame.left, Math.round(n.x) - 4 - cam.drawX, n.y - 23 - cam.drawY);
+    const img = right ? frame.right : frame.left;
+    ctx.drawImage(img, Math.round(n.x) + 5 - (img.width >> 1) - cam.drawX, n.y - img.height - cam.drawY);
     this.text(NPCS[n.id].name, n.x + 4, n.y - 42, '#a8b87a');
     if (mark) this.text(mark, n.x + 4, n.y - 52 + Math.round(Math.sin(this.time * 5)), '#e8c060');
   }
@@ -227,7 +228,7 @@ export class RpgRenderer extends Renderer {
   lookOf(p) {
     const step = p.weapon && p.swing > 0 ? 1 + Math.min(SWING_STEPS - 1, Math.max(0, Math.floor((1 - p.swing / 0.22) * SWING_STEPS))) : 0;
     const key = `${p.cls} ${p.weapon} ${p.armor} ${step}`;
-    return (this.geared[key] ??= gearSprites(p.cls, p.weapon, p.armor, step));
+    return (this.geared[key] ??= heroSprites(p.cls, p.weapon, p.armor, step));
   }
 
   /** The scarf follows the class colour. */

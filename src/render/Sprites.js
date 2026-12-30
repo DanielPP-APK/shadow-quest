@@ -1,10 +1,7 @@
-import { ARMOR_ART } from './ArmorArt.js';
-import { HAIR_ART } from './HairArt.js';
-import { HAT_ART } from './HatArt.js';
-import { HERO_ART, HERO_COLORS } from './HeroArt.js';
+import { FOLK_ART } from './FolkArt.js';
+import { HERO_ART } from './HeroArt.js';
 import { HELD_ART, ITEM_ART } from './ItemArt.js';
 import { MONSTER_ART } from './MonsterArt.js';
-import { PORTRAITS } from './PortraitArt.js';
 import { disc, lazy, makeCanvas, paint, picture } from './Pixels.js';
 
 // Original sprites, written as pixel maps. Each letter is a palette entry.
@@ -155,13 +152,6 @@ function poses(draw, plain) {
   });
 }
 
-/** Every pose of a hero. `kind` picks the figure, `colors` replaces parts of its palette. */
-export function heroSprites(kind = 'warrior', colors = {}) {
-  const art = HERO_ART[kind];
-  const palette = { ...HERO_COLORS, ...art.colors, ...colors };
-  return poses((pose) => paint(art.frames[pose], palette));
-}
-
 /** A monster's two frames, looking right and left. */
 export const monsterSprites = (kind) => lazy([0, 1].map((frame) => () => {
   const views = lazy({ right: () => picture(MONSTER_ART[kind], frame), left: () => mirror(views.right) });
@@ -171,7 +161,7 @@ export const monsterSprites = (kind) => lazy([0, 1].map((frame) => () => {
 /** A new hero with their first weapon, cropped for the class cards. */
 export function heroPicture(kind) {
   const c = makeCanvas(30, 30);
-  c.getContext('2d').drawImage(gearSprites(kind, `${kind}_w1`, null, 0).idle.right, 1 - ARMED_PAD, 6 - ARMED_PAD);
+  c.getContext('2d').drawImage(heroSprites(kind, `${kind}_w1`).idle.right, 1 - PAD, 6 - PAD);
   return c;
 }
 
@@ -179,118 +169,128 @@ const itemUrls = {};
 /** For the bag and shops: 40 by 40 for weapons, 20 by 20 for the rest. */
 export const itemPicture = (id) => (itemUrls[id] ??= picture(ITEM_ART[id]).toDataURL());
 
-// Where the front hand is, in pixels of the hero's art. Index 0 is at rest, 1 to 5 are the steps of a swing.
+// Where the front hand is, on the 18 by 23 pixels of a hero. Index 0 is at rest, 1 to 5 are the steps of a swing.
 const SWORD_HAND = [[16, 15], [17, 10], [18, 11], [18, 13], [18, 15], [16, 16]];
 const STAFF_HAND = [[17, 15], [17, 12], [17, 11], [18, 12], [18, 13], [17, 14]];
-const HAND_SHIFT = { run1: [-1, 0], run3: [1, 0], jump: [0, -2], fall: [0, -3] };
-const ARMED_PAD = 24;
+const HAND_SHIFT = { run1: [-1, 0], run2: [0, -1], run3: [1, 0], run4: [0, -1], jump: [0, -2], fall: [0, -3] };
+const SHOULDER = [13, 14];
+const PAD = 24;
+const FOOT = 23;
+const OUTLINE = '#0a090e';
 export const SWING_STEPS = 5;
 
-/** One pose in armor, without its front arm when `cutArm` is set. Palette letters y and Y are the gloves. */
-function dressed(kind, pose, armor, palette, cutArm) {
-  const rows = HERO_ART[kind].frames[pose].map((row, y) => {
-    if (y < 11) return bareHead(row, y);
-    // Hands sit below the chin, except the raised ones of a fall.
-    let line = y > 12 || (pose === 'fall' && y > 10) ? row.replaceAll('s', 'y').replaceAll('S', 'Y') : row;
-    if (cutArm && y < 17) {
-      const cut = y < 13 ? 14 : 12;
-      line = (y < 13 || row[11] === '.' || row[11] === 'k' ? line.slice(0, cut) : `${line.slice(0, cut)}k`).padEnd(row.length, '.');
-    }
-    return line;
-  });
-  const image = paint(rows, palette);
-  mark(image, armor.body);
-  mark(image, armor.pads?.back);
+// How a pose moves the parts of the one drawing: up is the body, back and front are the feet, hem is the end of a robe.
+const POSES = {
+  run1: { up: 0, back: [-1, -1], front: [1, 0], hem: -1 },
+  run2: { up: 1, back: [0, 0], front: [0, -1], hem: 0 },
+  run3: { up: 0, back: [-1, 0], front: [1, -1], hem: 1 },
+  run4: { up: 1, back: [0, -1], front: [0, 0], hem: 0 },
+  jump: { up: 0, back: [-1, 0], front: [1, -2], hem: -1 },
+  fall: { up: 0, back: [-1, -2], front: [1, 0], hem: 1 },
+};
+
+/** Red cloth takes the colour of the class. */
+const DYES = { mage: [0.62, 0.38, 1], healer: [0.42, 0.72, 0.46] };
+function dye(colors, cls) {
+  if (!DYES[cls]) return colors;
+  return colors.split(' ').map((hex) => {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    if (r < 40 || g > r * 0.5 || b > r * 0.55) return hex;
+    return DYES[cls].map((k) => Math.round(r * k).toString(16).padStart(2, '0')).join('');
+  }).join(' ');
+}
+
+/** The body in one pose, on a canvas with room for horns and weapons. */
+function bodyOf(art, cls, pose) {
+  const [width, colors, rows] = art.art;
+  const still = picture([width, art.dyed ? dye(colors, cls) : colors, rows]);
+  const image = makeCanvas(FOOT + PAD * 2, FOOT + PAD * 2);
+  const ctx = image.getContext('2d');
+  if (pose === 'blink') mark(still, art.blink);
+  const left = PAD + art.left;
+  const top = PAD + FOOT - still.height;
+  const move = POSES[pose];
+  if (!move) {
+    ctx.drawImage(still, left, top);
+    return image;
+  }
+  // Each part starts one row early, so no gap opens when the body rises.
+  const cut = art.hem ?? art.legs[0];
+  const part = (x, w, dx, dy) => ctx.drawImage(still, x, cut - 1, w, still.height - cut + 1, left + x + dx, top + cut - 1 + dy, w, still.height - cut + 1);
+  if (art.hem) part(0, width, move.hem, 0);
+  else {
+    part(0, art.legs[1], ...move.back);
+    part(art.legs[1], width - art.legs[1], ...move.front);
+  }
+  ctx.drawImage(still, 0, 0, width, cut, left, top - move.up, width, cut);
   return image;
 }
 
-/** The hood taken off: its shape becomes hair, a little narrower at the back. */
-function bareHead(row, y) {
-  const back = y < 3 ? 0 : y < 9 ? 3 : 4;
-  let line = row.replace(/([rR]+)(k+)/, (_, hood, edge) => hood + (y === 3 ? edge.replaceAll('k', 'j') : `j${edge.slice(1)}`));
-  line = line.replaceAll('r', 'h').replaceAll('R', 'H');
-  return back ? `${'.'.repeat(back)}k${line.slice(back + 1)}` : line;
-}
-
-/** Draws the helmet of an armor, or the hero's hair; the rag or plume takes the class colour. */
-function putHat(image, kind, id, palette, dx, dy) {
+/** One pose with the weapon in front, and an arm that reaches its handle. */
+function heroFrame(cls, weapon, armor, pose, step) {
+  const art = HERO_ART[armor] ?? HERO_ART[cls];
+  const image = bodyOf(art, cls, pose);
+  if (!weapon && armor) return image; // armor is drawn with both arms down
   const ctx = image.getContext('2d');
-  const hat = HAT_ART[id];
-  if (hat) {
-    ctx.drawImage(picture([hat.width, `${palette.r.slice(1)} ${palette.R.slice(1)} ${hat.colors}`, hat.rows]), dx + hat.left, dy + hat.top);
-    return;
-  }
-  const hair = HAIR_ART[kind];
-  ctx.drawImage(paint(hair.rows.map((r) => r.padEnd(18, '.')), { k: palette.k, h: palette.h, H: palette.H, j: palette.j, l: hair.shine }), dx, dy + hair.top);
-}
+  const dot = (x, y, color) => { ctx.fillStyle = color; ctx.fillRect(x + PAD, y + PAD, 1, 1); };
 
-/** How far a hat stands out above the usual head, so names can move up. */
-export const hatRise = (id) => Math.max(0, -(HAT_ART[id]?.top ?? 0) - 1);
+  let [hx, hy] = !weapon ? [14, 17] : (cls === 'warrior' ? SWORD_HAND : STAFF_HAND)[step];
+  const up = POSES[pose]?.up ?? 0;
+  if (!step && weapon && HAND_SHIFT[pose]) [hx, hy] = [hx + HAND_SHIFT[pose][0], hy + HAND_SHIFT[pose][1]];
+  hx += art.reach ?? 0;
 
-function mark(image, marks = [], dx = 0, dy = 0) {
-  const ctx = image.getContext('2d');
-  for (const [x, y, color] of marks) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x + dx, y + dy, 1, 1);
-  }
-}
-
-function outfit(kind, id) {
-  const armor = ARMOR_ART[id] ?? {};
-  const base = { ...HERO_COLORS, ...HERO_ART[kind].colors, ...armor.cloth };
-  return { armor, palette: { ...base, y: armor.glove?.[0] ?? base.s, Y: armor.glove?.[1] ?? base.S } };
-}
-
-/** One pose with the weapon behind the body and the front arm redrawn to reach its handle. */
-function armedFrame(kind, weapon, armorId, pose, step) {
-  const { armor, palette } = outfit(kind, armorId);
-  if (!weapon) {
-    const image = dressed(kind, pose, armor, palette, false);
-    mark(image, armor.pads?.front);
-    const padded = makeCanvas(23 + ARMED_PAD * 2, 23 + ARMED_PAD * 2);
-    padded.getContext('2d').drawImage(image, ARMED_PAD, ARMED_PAD);
-    putHat(padded, kind, armorId, palette, ARMED_PAD, ARMED_PAD);
-    return padded;
-  }
-  const [colors, ...held] = HELD_ART[weapon];
-  const [rows, gripX, gripY] = held[step];
-  let [hx, hy] = (kind === 'warrior' ? SWORD_HAND : STAFF_HAND)[step];
-  if (!step && HAND_SHIFT[pose]) [hx, hy] = [hx + HAND_SHIFT[pose][0], hy + HAND_SHIFT[pose][1]];
-
-  const size = 23 + ARMED_PAD * 2;
-  const image = makeCanvas(size, size);
-  const ctx = image.getContext('2d');
-  const dot = (x, y, color) => { ctx.fillStyle = color; ctx.fillRect(x + ARMED_PAD, y + ARMED_PAD, 1, 1); };
-
-  // The arm: a sleeve from the shoulder, then a fist.
-  const [sx, sy] = [11, 13];
+  // A sleeve from the shoulder, then a fist.
+  const [sx, sy] = [SHOULDER[0], SHOULDER[1] - up];
+  const hand = art.hand ?? HERO_ART[cls].hand;
   const steps = Math.max(Math.abs(hx - sx), Math.abs(hy - sy));
   const arm = new Map();
   for (let i = 0; i <= steps; i++) {
     const x = Math.round(sx + ((hx - 1 - sx) * i) / steps);
     const y = Math.round(sy + ((hy - sy) * i) / steps);
-    arm.set(`${x},${y}`, palette.t);
-    arm.set(`${x},${y + 1}`, palette.T);
+    arm.set(`${x},${y}`, art.sleeve[0]);
+    arm.set(`${x},${y + 1}`, art.sleeve[1]);
   }
-  for (const [x, y, c] of [[-1, 0, 'y'], [0, 0, 'y'], [1, 0, 'y'], [-1, 1, 'Y'], [0, 1, 'y'], [1, 1, 'Y']]) arm.set(`${hx + x},${hy + y}`, palette[c]);
+  for (const [x, y, c] of weapon ? [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [-1, 1, 1], [0, 1, 0], [1, 1, 1]] : [[-1, 0, 0], [0, 0, 0], [-1, 1, 1], [0, 1, 1]]) arm.set(`${hx + x},${hy + y}`, hand[c]);
   const cells = [...arm].map(([key, color]) => [...key.split(',').map(Number), color]);
-
-  for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, palette.k);
-  const drawWeapon = () => ctx.drawImage(picture([Math.max(...rows.split('/').map((r) => r.length)), colors, rows]), hx - gripX + ARMED_PAD, hy - gripY + ARMED_PAD);
-  drawWeapon();
-  ctx.drawImage(dressed(kind, pose, armor, palette, true), ARMED_PAD, ARMED_PAD);
-  putHat(image, kind, armorId, palette, ARMED_PAD, ARMED_PAD);
-  if (armorId) drawWeapon(); // in front of horns and brims
+  for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + dx, y + dy, OUTLINE);
+  if (weapon) {
+    const [colors, ...held] = HELD_ART[weapon];
+    const [rows, gripX, gripY] = held[step];
+    ctx.drawImage(picture([Math.max(...rows.split('/').map((r) => r.length)), colors, rows]), hx - gripX + PAD, hy - gripY + PAD);
+  }
   for (const [x, y, color] of cells) dot(x, y, color);
-  mark(image, armor.pads?.front, ARMED_PAD, ARMED_PAD);
   return image;
 }
 
-/** Same shape as heroSprites, for a hero in their gear. */
-export const gearSprites = (kind, weapon, armor, step) =>
-  poses((pose) => armedFrame(kind, weapon, armor, pose, step), { padX: ARMED_PAD, padY: ARMED_PAD, mirrorX: ARMED_PAD + 5 });
+function mark(image, marks = []) {
+  const ctx = image.getContext('2d');
+  for (const [x, y, color] of marks) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
 
-export const townPortrait = (id) => paint(PORTRAITS[id].rows, PORTRAITS[id].colors);
+/** How far armor stands out above the usual head, so names can move up. */
+export const hatRise = (id) => (HERO_ART[id] ? Math.max(0, HERO_ART[id].art[2].split('/').length - FOOT - 1) : 1);
+
+/** Every pose of a hero with their weapon and armor (null for none), at a step of a swing. */
+export const heroSprites = (cls = 'warrior', weapon = null, armor = null, step = 0) =>
+  poses((pose) => heroFrame(cls, weapon, armor, pose, step), { padX: PAD, padY: PAD, mirrorX: PAD + 5, scarf: Boolean((HERO_ART[armor] ?? HERO_ART[cls]).scarf) });
+
+/** Someone in town, with open and with closed eyes. */
+export const folkSprites = (id) => lazy(Object.fromEntries([['idle', false], ['blink', true]].map(([name, shut]) => [name, () => {
+  const views = lazy({
+    right: () => {
+      const image = picture(FOLK_ART[id].map);
+      if (shut) mark(image, FOLK_ART[id].blink);
+      return image;
+    },
+    left: () => mirror(views.right),
+  });
+  return views;
+}])));
+
+export const townPortrait = (id) => picture(FOLK_ART[id].talk);
 
 /** For the classic levels: also crushed, for a moment. */
 function classicMonster(kind) {

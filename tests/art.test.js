@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS } from '../src/mmo/data/items.js';
 import { MONSTERS } from '../src/mmo/data/monsters.js';
-import { ARMOR_ART } from '../src/render/ArmorArt.js';
-import { HAT_ART } from '../src/render/HatArt.js';
+import { CLASSES } from '../src/mmo/data/classes.js';
+import { NPCS } from '../src/mmo/data/zones.js';
+import { FOLK_ART } from '../src/render/FolkArt.js';
+import { HERO_ART } from '../src/render/HeroArt.js';
 import { HELD_ART, ITEM_ART } from '../src/render/ItemArt.js';
 import { BUSH_ART, GROUND_ART, HOUSE_ART, PROP_ART, THRONE_ART, TREE_ART } from '../src/render/SceneryArt.js';
 import { THEMES } from '../src/render/Themes.js';
@@ -24,11 +26,13 @@ test('every item and monster has its own picture', () => {
     assert.equal(ITEM_ART[id][0], item.slot === 'weapon' ? 40 : 20, id);
     if (item.slot === 'weapon') assert.equal(HELD_ART[id]?.length, 2 + 5, `${id} at rest and in a swing`);
   }
-  for (const [id, item] of Object.entries(ITEMS)) if (item.slot === 'armor') {
-    assert.ok(ARMOR_ART[id], `${id} on the hero`);
-    const { width, colors, rows } = HAT_ART[id];
-    assert.ok(complete([width, `000000 000000 ${colors}`, rows]), `${id} helmet`);
+  const armors = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === 'armor');
+  for (const id of [...Object.keys(CLASSES), ...armors]) {
+    const { art, legs, hem } = HERO_ART[id];
+    assert.ok(complete(art), `${id} on the hero`);
+    assert.ok((hem ?? legs[0]) < height(art), `${id} has feet or a robe that move`);
   }
+  for (const id of Object.keys(NPCS)) for (const art of [FOLK_ART[id].talk, FOLK_ART[id].map]) assert.ok(complete(art), id);
   assert.equal(new Set(Object.values(ITEM_ART).map(String)).size, Object.keys(ITEMS).length);
   for (const id of Object.keys(MONSTERS)) assert.ok(MONSTER_ART[id], id);
 });

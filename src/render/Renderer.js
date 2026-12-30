@@ -217,12 +217,11 @@ export class Renderer {
     const hurtFlash = p.stun > 0 || (p.state === 'dead' && p.timer > 1.15);
     if (!hurtFlash && p.invincible > 0 && p.state === 'alive' && Math.floor(this.time * 16) % 2) return;
 
-    const bob = p.runTime > 0 && Math.floor(p.runTime * 11) % 2 ? -1 : 0;
-    // The art is 18 by 23 around a body of 9 by 16: feet on the ground, room for the hood above.
+    // The art is 18 by 23 around a body of 9 by 16: feet on the ground, room for the head above.
     const x = Math.round(p.x) - cam.drawX - (p.facing > 0 ? 4 : 5);
-    const y = Math.round(p.y) - cam.drawY - 7 + bob;
+    const y = Math.round(p.y) - cam.drawY - 7;
     if (p.state === 'exiting') ctx.globalAlpha = Math.max(0, Math.min(1, p.timer / 0.6));
-    this.drawScarf(p, x, y);
+    if (hero.scarf) this.drawScarf(p, x, y);
     const right = p.facing > 0;
     ctx.drawImage(hurtFlash ? (right ? frame.flashRight : frame.flashLeft) : (right ? frame.right : frame.left), x - ((right ? frame.padX : frame.mirrorX) ?? 0), y - (frame.padY ?? 0));
     ctx.globalAlpha = 1;

@@ -114,15 +114,11 @@ h1 span + span { margin-left: 0.55em; }
   gap: 0.8em;
   padding: 1.3em 1.6em 1em;
   background: var(--blocks) var(--stone);
-  /* Stepped shadows give the board pixel corners. */
-  box-shadow:
-    0 calc(var(--px) * -1) 0 var(--iron), 0 var(--px) 0 var(--iron),
-    calc(var(--px) * -1) 0 0 var(--iron), var(--px) 0 0 var(--iron),
-    0 calc(var(--px) * -2) 0 var(--ink), 0 calc(var(--px) * 3) 0 var(--ink),
-    calc(var(--px) * -2) 0 0 var(--ink), calc(var(--px) * 2) 0 0 var(--ink),
-    inset 0 0 0 1px var(--gold-dark), inset 0 0 40px rgb(0 0 0 / 0.55);
+  border: 10px solid transparent;
+  border-image: url('./frame-skull.png') 37 / 74px / 12px round;
+  box-shadow: 0 0 0 12px var(--ink), inset 0 0 40px rgb(0 0 0 / 0.55);
 }
-h2 { font: 400 clamp(46px, 9vmin, 84px) / 0.9 'Jacquard 24', serif; text-shadow: 0 var(--px) 0 var(--ink); }
+h2 { color: #dba94a; font: 400 clamp(46px, 9vmin, 84px) / 0.9 'Jacquard 24', serif; text-shadow: 0 var(--px) 0 var(--ink); }
 
 .menu { list-style: none; padding: 0; }
 .menu button {
@@ -170,7 +166,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin-right: 
 }
 @media (max-height: 460px) {
   body { font-size: 16px; }
-  .panel { padding: 10px; }
+  .panel { padding: 14px; }
+  .board { border-width: 6px; border-image-width: 37px; border-image-outset: 6px; box-shadow: 0 0 0 6px var(--ink); }
   .board { gap: 0.4em; padding-block: 0.7em 0.4em; width: min(100%, 31em); }
   #touch .pad, #touch .jump { bottom: calc(8px + env(safe-area-inset-bottom)); }
   #touch button, #touch .jump { width: 68px; height: 62px; }

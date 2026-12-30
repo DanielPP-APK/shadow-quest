@@ -14,6 +14,7 @@ import { NPCS, ZONES, getZone } from '../data/zones.js';
 import { LocalLink } from '../net/LocalLink.js';
 import { OnlineLink } from '../net/OnlineLink.js';
 import { RpgRenderer } from './RpgRenderer.js';
+import { turnPhone } from './TurnPhone.js';
 import { Ui } from './Ui.js';
 
 const STEP = 1 / 120;
@@ -52,6 +53,7 @@ export class MmoGame {
     this.renderer.resize();
     this.showTitle();
     this.bindWindow();
+    turnPhone(canvas.parentElement, (upright) => this.setUpright(upright));
     this.frame = this.frame.bind(this);
     requestAnimationFrame(this.frame);
   }
@@ -59,7 +61,7 @@ export class MmoGame {
   get playing() { return this.link !== null; }
 
   bindWindow() {
-    const unlock = () => this.audio.unlock();
+    const unlock = () => { if (!this.upright) this.audio.unlock(); };
     window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', unlock);
     window.addEventListener('keydown', (e) => this.key(e));
@@ -74,9 +76,22 @@ export class MmoGame {
       this.renderer.resize();
       this.camera.snapTo(this.view.me ?? { x: 0, y: 0, w: 0, h: 0 }, this.view.map.level);
     });
-    document.addEventListener('visibilitychange', () => (document.hidden ? this.audio.suspend() : this.audio.resume()));
+    document.addEventListener('visibilitychange', () => (document.hidden || this.upright ? this.audio.suspend() : this.audio.resume()));
     this.usesTouch = window.matchMedia('(pointer: coarse)').matches;
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.usesTouch = true; });
+  }
+
+  /** Held upright, a phone shows only "turn your phone", so nothing should run or play behind it. */
+  setUpright(upright) {
+    if (this.upright === upright) return;
+    this.upright = upright;
+    if (this.link) this.link.waiting = upright;
+    this.held.clear();
+    this.input.clear();
+    if (upright) {
+      document.activeElement?.blur();
+      this.audio.suspend();
+    } else this.audio.resume();
   }
 
   // --- Starting and stopping --------------------------------------------------
@@ -424,6 +439,7 @@ export class MmoGame {
 
   frame(now) {
     requestAnimationFrame(this.frame);
+    if (this.upright) return this.renderer.work(2);
     // Menus need few frames, and a paused world even fewer.
     const dt = this.pace.next(now, this.link?.paused ? 20 : this.ui.current ? 30 : Infinity);
     if (dt === null) return;

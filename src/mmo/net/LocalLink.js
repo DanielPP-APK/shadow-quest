@@ -34,7 +34,7 @@ export class LocalLink {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (document.hidden || this.paused) return; // the world waits while nobody is looking
+    if (document.hidden || this.paused || this.waiting) return; // the world waits while nobody is looking
     this.realm.tick(dt);
     this.flush();
   }

@@ -35,6 +35,8 @@ Open the address Vite prints. Opening `index.html` straight from disk does not w
 | Chat | Enter (`/w name message` whispers) | Chat button |
 | Menu | Esc | Menu button |
 
+On a phone the game is played sideways. Held upright, it shows a message to turn the phone, and solo play waits.
+
 ## Online game
 
 - Classes: warrior, mage and healer, each with four skills. The highest level is 30.

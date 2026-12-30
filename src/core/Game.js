@@ -11,6 +11,9 @@ import { loadSave, writeSave } from './Storage.js';
 import { World } from './World.js';
 
 const IRIS_TIME = 0.55;
+const STEP = 0.29; // seconds between two footsteps
+const PLACE = { day: 'greenwood', dusk: 'duskfall' }; // where each level sounds like
+const SOUNDS = ['slime.call', 'slime.die', 'move.drag', 'crumble', 'checkpoint', 'victory'];
 
 const BURSTS = {
   coin: [8, ['#ffe27a', '#fff6b8'], { speed: 50, gravity: 60, life: 0.4, up: 10 }],
@@ -146,7 +149,7 @@ export class Game {
     this.renderer.iris = 1;
     this.menu.show('main', { best: this.bestLine() });
     this.audio.duck(false);
-    this.audio.playMusic('day');
+    this.audio.place('title', SOUNDS);
   }
 
   startLevel(index, score) {
@@ -157,7 +160,7 @@ export class Game {
     this.setState('playing');
     this.renderer.iris = 0;
     this.audio.duck(false);
-    this.audio.playMusic(this.world.level.theme);
+    this.audio.place(PLACE[this.world.level.theme], SOUNDS);
   }
 
   pause() {
@@ -205,6 +208,7 @@ export class Game {
 
   onEvent(type, x, y, value) {
     this.audio.play(type);
+    if (type === 'stomp') this.audio.play('slime.die');
     if (type === 'die') this.audio.stopMusic();
     const burst = BURSTS[type];
     if (burst) this.particles.burst(x, y, burst[0], burst[1], burst[2]);
@@ -218,7 +222,7 @@ export class Game {
     requestAnimationFrame(this.frame);
     const dt = this.pace.next(now, this.state === 'playing' ? Infinity : this.state === 'paused' ? 20 : 30);
     if (dt === null) return;
-    this.renderer.low = this.particles.few = this.pace.low;
+    this.renderer.low = this.particles.few = this.audio.low = this.pace.low;
     this.update(dt);
     this.renderer.draw(this.state === 'paused' ? 0 : dt, this.state !== 'menu');
   }
@@ -240,9 +244,28 @@ export class Game {
     this.renderer.iris = Math.min(1, this.renderer.iris + dt / IRIS_TIME);
     world.update(dt, this.input.read());
     const { player } = world;
+    this.sound(player, dt);
     if (player.state === 'alive' || player.state === 'exiting') camera.follow(player, world.level, dt);
     this.hud.update(world);
     if (world.status !== 'playing') this.finish();
+  }
+
+  /** Footsteps, rotlings nearby and the wood around. */
+  sound(player, dt) {
+    const { audio } = this;
+    audio.ear = { x: player.x };
+    this.stepAt = player.runTime > 0 ? this.stepAt - dt : 0.06;
+    if (this.stepAt <= 0) {
+      this.stepAt = STEP;
+      audio.play(`step.${audio.where.ground}`);
+    }
+    this.callAt = (this.callAt ?? 3) - dt;
+    if (this.callAt > 0) return;
+    this.callAt = 3 + Math.random() * 5;
+    const near = this.world.enemies.find((e) => e.alive !== false && Math.abs(e.x - player.x) < 200);
+    const { far } = audio.where;
+    if (near) audio.play('slime.call', { x: near.x });
+    else audio.play(far[Math.floor(Math.random() * far.length)]);
   }
 
   /** Slow drift through the first level behind the main menu. */

@@ -112,6 +112,7 @@ shadow-quest/
 │   │                     by solo play and the server), net, client (screen and input)
 │   ├── core/             Game (flow and loop), World (simulation), Physics,
 │   │                     Camera, Input, Audio, Storage
+│   ├── audio/            every sound, instrument and piece of music, made by code
 │   ├── entities/         Player, Enemy, Coin, Platform
 │   ├── levels/           Level (map parser), Level1, Level2, index
 │   ├── render/           Renderer, Background, TileArt, Sprites, Particles, ...

@@ -330,6 +330,7 @@ export class Ui {
   }
 
   show(name) {
+    this.game.audio.play('open');
     this.open = name;
     this.windowKey = '';
     this.windowBox.hidden = false;

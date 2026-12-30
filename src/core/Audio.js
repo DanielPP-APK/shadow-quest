@@ -1,53 +1,102 @@
-// Every sound is synthesised with Web Audio, so there are no files to license
-// or load. Both tunes are original. One melody step is an eighth note; "." rests.
-const TRACKS = {
-  day: {
-    bpm: 132,
-    lead: `A4 . C5 . E5 . D5 C5   A4 . C5 . F5 . E5 C5   G4 . C5 . E5 . G5 E5   D5 . . B4 . G4 . .
-           A4 . C5 . E5 . A5 G5   F5 . E5 . C5 . A4 .   B4 . D5 . G5 . F5 D5   E5 . C5 . A4 . . .
-           . . E5 . . . D5 .   . . C5 . . . A4 .   . . G4 . C5 . D5 E5   D5 . . . . . . .
-           . . E5 . . . G5 .   . . F5 . E5 . C5 .   B4 . C5 . D5 . B4 .   A4 . . . . . . .`,
-    chords: 'A2m F2 C3 G2 A2m F2 G2 A2m A2m F2 C3 G2 A2m F2 G2 A2m',
-  },
-  dusk: {
-    bpm: 112,
-    lead: `E4 . . G4 B4 . A4 G4   E4 . . G4 C5 . B4 .   A4 . F#4 . D4 . F#4 A4   B4 . . . F#4 . . .
-           E4 . . G4 B4 . D5 B4   C5 . . B4 G4 . E4 .   F#4 . A4 . D5 . C5 A4   B4 . . . . . . .
-           E5 . D5 . B4 . G4 .   C5 . B4 . G4 . E4 .   D4 . F#4 . A4 . D5 .   B4 . . A4 F#4 . D4 .
-           E4 . G4 . B4 . E5 .   C5 . . . A4 . . .   B4 . A4 . G4 . F#4 .   E4 . . . . . . .`,
-    chords: 'E2m C3 D3 B2m E2m C3 D3 B2m E2m C3 D3 B2m E2m A2m B2m E2m',
-  },
-};
+import { clipsOf, score } from '../audio/Music.js';
+import { PLACES } from '../audio/Places.js';
+import { render, versions } from '../audio/Sounds.js';
+import { RATE } from '../audio/Synth.js';
 
-const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const midi = (name) => {
-  const [, letter, sharp, octave] = /^([A-G])(#?)(\d)/.exec(name);
-  return SEMITONE[letter] + (sharp ? 1 : 0) + (Number(octave) + 1) * 12;
-};
-const hz = (note) => 440 * 2 ** ((note - 69) / 12);
+// Every sound is made by the game itself (see src/audio), so there are no files to license or download. A worker
+// draws each one once; playing it is then only a copy, which is as light as sound gets in a browser.
 
-function compile(track) {
-  return {
-    step: 60 / track.bpm / 2,
-    lead: track.lead.trim().split(/\s+/).map((n) => (n === '.' ? 0 : hz(midi(n)))),
-    chords: track.chords.split(' ').map((c) => {
-      const root = midi(c);
-      const third = c.endsWith('m') ? 3 : 4;
-      return { bass: hz(root), arp: [12, 12 + third, 19, 12 + third].map((s) => hz(root + s)) };
-    }),
-  };
-}
+const LEVEL = { music: 0.75, sfx: 1, bed: 0.9 };
+const VOICES = 18; // sounds at the same time; half as many in low power
+const REACH = 330; // how far away something can still be heard, in pixels
+/** Seconds before the same sound may start again, so that a crowd does not turn into noise. */
+const GAP = { hit: 0.05, swing: 0.06, step: 0.09, move: 0.24, coin: 0.05, hurt: 0.15, slam: 0.2, far: 1 };
+const LOUD = new Set(['slam', 'bossdead', 'bossnear', 'die', 'level']); // the music makes room for these
+/** Always at hand. All else is drawn when a place needs it. */
+const ALWAYS = ['select', 'open', 'jump', 'land', 'swing.blade', 'hurt', 'coin', 'hit.flesh', 'stomp', 'portal', 'clink', 'drink', 'equip', 'crit', 'quest', 'level', 'die', 'respawn', 'heart', 'buff'];
 
 export class Audio {
   constructor({ music, sfx }) {
     this.musicOn = music;
     this.sfxOn = sfx;
+    this.low = false;
     this.ctx = null;
-    this.wanted = null; // track that should be playing
-    this.track = null;
-    this.timer = 0;
-    this.compiled = {};
+    this.wanted = null; // the track that should be playing
+    this.where = null; // the place whose air should be heard
+    this.ear = null; // { x } of the listener, for sounds that come from somewhere
+    this.clips = new Map(); // name -> its versions, as AudioBuffers
+    this.asked = new Set();
+    this.queue = [];
+    this.last = new Map(); // name -> [time, version] of the latest one
+    this.playing = 0;
+    this.away = false;
+    this.need(ALWAYS);
   }
+
+  // --- Drawing the sounds ---------------------------------------------------------
+
+  /** Asks for sounds ahead of time. first: before the others that are waiting. */
+  need(names, first = false) {
+    const music = (name) => name.startsWith('i.');
+    const jobs = [];
+    for (const name of names) {
+      if (this.asked.has(name) || !(music(name) ? this.musicOn : this.sfxOn)) continue;
+      this.asked.add(name);
+      for (let v = 0; v < (music(name) ? 1 : versions(name)); v++) jobs.push([name, v]);
+    }
+    if (first) this.queue.unshift(...jobs);
+    else this.queue.push(...jobs);
+    this.drawNext();
+  }
+
+  drawNext() {
+    if (this.drawing || !this.queue.length) return;
+    this.drawing = this.queue.shift();
+    if (this.worker === undefined) {
+      try {
+        this.worker = new Worker(new URL('../audio/worker.js', import.meta.url), { type: 'module' });
+        this.worker.onmessage = ({ data }) => this.drawn(...data);
+        this.worker.onerror = () => this.withoutWorker();
+      } catch {
+        this.worker = null;
+      }
+    }
+    if (this.worker) this.worker.postMessage(this.drawing);
+    else this.withoutWorker();
+  }
+
+  /** Some browsers block workers: then draw here, one sound at a time with pauses between. */
+  withoutWorker() {
+    this.worker = null;
+    const [name, version] = this.drawing;
+    setTimeout(() => this.drawn(name, version, render(name, version)), 60);
+  }
+
+  drawn(name, version, samples) {
+    this.drawing = null;
+    // A place that was left in the meantime no longer needs it.
+    if (this.asked.has(name)) {
+      const clip = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: RATE });
+      clip.copyToChannel(samples, 0);
+      if (!this.clips.has(name)) this.clips.set(name, []);
+      this.clips.get(name)[version] = clip;
+      if (name === this.where?.bed) this.playBed();
+    }
+    this.drawNext();
+  }
+
+  /** Forgets everything but these, to save memory. */
+  keepOnly(names) {
+    const keep = new Set([...ALWAYS, ...names]);
+    for (const name of this.asked) {
+      if (keep.has(name)) continue;
+      this.asked.delete(name);
+      this.clips.delete(name);
+    }
+    this.queue = this.queue.filter(([name]) => keep.has(name));
+  }
+
+  // --- The mixer --------------------------------------------------------------------
 
   /** Browsers only allow sound after a user gesture; call this from one. */
   unlock() {
@@ -55,167 +104,232 @@ export class Audio {
       const Ctx = window.AudioContext ?? window.webkitAudioContext;
       if (!Ctx) return;
       this.ctx = new Ctx();
+      // Catches the peaks when much happens at once, so nothing is ever harsh.
       const limiter = this.ctx.createDynamicsCompressor();
-      limiter.connect(this.ctx.destination);
-      this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 0.32;
-      this.musicBus.connect(limiter);
-      this.sfxBus = this.ctx.createGain();
-      this.sfxBus.gain.value = this.sfxOn ? 0.5 : 0;
-      this.sfxBus.connect(limiter);
-      const length = this.ctx.sampleRate / 2;
-      this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-      const data = this.noise.getChannelData(0);
-      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      limiter.threshold.value = -12;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.004;
+      limiter.release.value = 0.18;
+      const out = this.ctx.createGain();
+      out.gain.value = 0.85;
+      limiter.connect(out).connect(this.ctx.destination);
+      const bus = (level, into = limiter) => {
+        const gain = this.ctx.createGain();
+        gain.gain.value = level;
+        gain.connect(into);
+        return gain;
+      };
+      this.musicBus = bus(this.ducked ? LEVEL.music * 0.4 : LEVEL.music);
+      this.dipBus = bus(1, this.musicBus);
+      this.sfxBus = bus(this.sfxOn ? LEVEL.sfx : 0);
+      this.bedBus = bus(LEVEL.bed, this.sfxBus);
       if (this.wanted) this.playMusic(this.wanted);
+      this.playBed();
     }
-    if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume();
+    this.wake();
+  }
+
+  /** Runs the sound card only while there is something to hear. */
+  wake() {
+    if (!this.ctx) return;
+    const run = !this.away && !document.hidden && (this.musicOn || this.sfxOn);
+    if (run && this.ctx.state !== 'running') this.ctx.resume();
+    else if (!run && this.ctx.state === 'running') this.ctx.suspend();
   }
 
   suspend() {
-    this.ctx?.suspend();
+    this.away = true;
+    this.wake();
   }
 
   resume() {
-    this.ctx?.resume();
+    this.away = false;
+    this.wake();
   }
 
   setSfx(on) {
     this.sfxOn = on;
-    if (this.ctx) this.sfxBus.gain.value = on ? 0.5 : 0;
+    if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? LEVEL.sfx : 0, this.ctx.currentTime, 0.02);
+    if (on) {
+      this.need(ALWAYS);
+      if (this.where) this.need(this.around);
+    }
+    this.playBed();
+    this.wake();
   }
 
   setMusic(on) {
     this.musicOn = on;
     if (on && this.wanted) this.playMusic(this.wanted);
     if (!on) this.haltSequencer();
+    this.wake();
   }
 
   duck(on) {
-    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.1 : 0.32, this.ctx.currentTime, 0.08);
+    this.ducked = on;
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? LEVEL.music * 0.4 : LEVEL.music, this.ctx.currentTime, 0.12);
   }
+
+  // --- Places -----------------------------------------------------------------------
+
+  /** Moves to a place of Places.js: its air and its music. extra: other sounds to have ready there. */
+  place(id, extra = []) {
+    const place = PLACES[id];
+    this.where = place;
+    this.around = [`step.${place.ground}`, ...extra, place.bed, ...place.far];
+    const songs = [place.music, ...(extra.includes('bossnear') ? ['boss'] : [])];
+    this.keepOnly([...this.around, ...songs.flatMap(clipsOf)]);
+    this.need(clipsOf(place.music));
+    this.need(this.around);
+    if (songs[1]) this.need(clipsOf('boss'));
+    this.playBed();
+    this.playMusic(place.music);
+  }
+
+  playBed() {
+    if (!this.ctx) return;
+    const name = this.sfxOn ? this.where?.bed : null;
+    if (this.bed?.name === name) return;
+    const clip = this.clips.get(name)?.[0];
+    if (name && !clip) return; // comes back here once it is drawn
+    const t = this.ctx.currentTime;
+    if (this.bed) {
+      this.bed.gain.gain.setTargetAtTime(0, t, 0.7);
+      this.bed.source.stop(t + 4);
+      this.bed = null;
+    }
+    if (!clip) return;
+    const source = this.ctx.createBufferSource();
+    source.buffer = clip;
+    source.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(1, t, 0.9);
+    source.connect(gain).connect(this.bedBus);
+    source.start(t, Math.random() * clip.duration);
+    this.bed = { name, source, gain };
+  }
+
+  // --- Sounds -----------------------------------------------------------------------
+
+  /**
+   * Plays a sound; unknown names are silent. x: where it comes from, else it is close by. gain: how loud, up to 1.
+   * No two in a row are quite the same: another version, a slightly different pitch and strength.
+   */
+  play(name, { x, gain = 1 } = {}) {
+    if (!this.ctx || !this.sfxOn || this.ctx.state !== 'running' || !versions(name)) return false;
+    const t = this.ctx.currentTime;
+    const group = name.split('.')[0];
+    const [before, used] = this.last.get(name) ?? [-9, -1];
+    if (t - before < (GAP[group] ?? 0.04)) return false;
+    let pan = 0;
+    if (x !== undefined && this.ear) {
+      const away = (x - this.ear.x) / REACH;
+      if (Math.abs(away) >= 1) return false;
+      gain *= (1 - Math.abs(away)) ** 1.5;
+      pan = away * 0.8;
+    }
+    const most = this.low ? VOICES / 2 : VOICES;
+    // Quiet things give way first when much is going on.
+    if (gain < 0.02 || this.playing >= (gain < 0.4 ? most * 0.6 : most)) return false;
+    const list = (this.clips.get(name) ?? []).filter(Boolean);
+    if (!list.length) {
+      this.need([name], true); // too late for this time, there for the next
+      return false;
+    }
+    let version = Math.floor(Math.random() * list.length);
+    if (version === used && list.length > 1) version = (version + 1) % list.length;
+    this.last.set(name, [t, version]);
+    const source = this.ctx.createBufferSource();
+    source.buffer = list[version];
+    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    const volume = this.ctx.createGain();
+    volume.gain.value = gain * (0.86 + Math.random() * 0.14);
+    source.connect(volume);
+    let end = volume;
+    if (Math.abs(pan) > 0.05 && !this.low && this.ctx.createStereoPanner) {
+      end = this.ctx.createStereoPanner();
+      end.pan.value = pan;
+      volume.connect(end);
+    }
+    end.connect(this.sfxBus);
+    this.playing++;
+    source.onended = () => {
+      this.playing--;
+      end.disconnect();
+    };
+    source.start();
+    if (LOUD.has(name)) {
+      const dip = this.dipBus.gain;
+      dip.cancelScheduledValues(t);
+      dip.setTargetAtTime(0.45, t, 0.05);
+      dip.setTargetAtTime(1, t + Math.min(2, list[version].duration * 0.6), 0.5);
+    }
+    return true;
+  }
+
+  // --- Music ------------------------------------------------------------------------
 
   playMusic(name) {
     const same = this.wanted === name && this.timer;
     this.wanted = name;
+    if (this.musicOn) this.need(clipsOf(name));
     if (!this.ctx || !this.musicOn || same) return;
-    this.haltSequencer();
-    this.track = this.compiled[name] ??= compile(TRACKS[name]);
-    this.stepIndex = 0;
-    this.nextTime = this.ctx.currentTime + 0.08;
-    this.voices = this.ctx.createGain(); // lets us silence queued notes at once
-    this.voices.connect(this.musicBus);
-    this.timer = setInterval(() => this.schedule(), 60);
+    this.haltSequencer(1.2);
+    this.track = score(name);
+    this.at = 0;
+    this.round = 0;
+    this.nextTime = 0;
+    this.voices = this.ctx.createGain(); // lets one piece fade out under the next
+    this.voices.connect(this.dipBus);
+    this.timer = setInterval(() => this.schedule(), 120);
   }
 
   stopMusic() {
     this.wanted = null;
-    this.haltSequencer();
+    this.haltSequencer(0.5);
   }
 
-  haltSequencer() {
+  haltSequencer(fade = 0.1) {
     clearInterval(this.timer);
     this.timer = 0;
-    this.voices?.disconnect();
+    const { voices } = this;
     this.voices = null;
+    if (!voices) return;
+    voices.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 3);
+    setTimeout(() => voices.disconnect(), fade * 1000 + 200);
   }
 
-  /** Queue notes slightly ahead of time, so timing does not depend on frame rate. */
+  /** Queues notes a little ahead of time, so the beat does not depend on the frame rate. */
   schedule() {
     const { ctx, track } = this;
     if (ctx.state !== 'running') return;
-    if (this.nextTime < ctx.currentTime) this.nextTime = ctx.currentTime + 0.02;
-    while (this.nextTime < ctx.currentTime + 0.2) {
-      const i = this.stepIndex;
-      const t = this.nextTime;
-      const d = track.step;
-      const beat = i % 8;
-      const chord = track.chords[Math.floor(i / 8) % track.chords.length];
-      const note = track.lead[i % track.lead.length];
-      if (note) this.tone(this.voices, 'square', note, note, t, d * 1.7, 0.16);
-      if (beat % 4 === 0 || beat === 3) this.tone(this.voices, 'triangle', chord.bass, chord.bass, t, d * 1.4, 0.5);
-      this.tone(this.voices, 'triangle', chord.arp[beat % 4], chord.arp[beat % 4], t, d * 0.9, 0.17);
-      if (beat % 2 === 0) this.hiss(this.voices, t, beat === 4 ? 0.09 : 0.03, beat === 4 ? 0.16 : 0.07, beat === 4 ? 1800 : 7000);
-      this.stepIndex = (i + 1) % track.lead.length;
-      this.nextTime += d;
+    if (!this.nextTime) {
+      if (!clipsOf(this.wanted).every((clip) => this.clips.has(clip))) return; // still being drawn
+      this.nextTime = ctx.currentTime + 0.4;
+    }
+    if (this.nextTime < ctx.currentTime) this.nextTime = ctx.currentTime + 0.05;
+    while (this.nextTime < ctx.currentTime + 0.4) {
+      for (const note of track.rounds[this.round][this.at]) this.note(note, this.nextTime);
+      this.nextTime += track.step;
+      if (++this.at < track.length) continue;
+      this.at = 0;
+      this.round = (this.round + 1) % track.rounds.length;
     }
   }
 
-  tone(bus, type, from, to, at, length, volume) {
-    const osc = this.ctx.createOscillator();
+  note([clip, rate, volume, length], at) {
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.clips.get(clip)[0];
+    source.playbackRate.value = rate;
     const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, at);
-    if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, at + length);
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(volume, at + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    osc.connect(gain).connect(bus);
-    osc.start(at);
-    osc.stop(at + length + 0.02);
-  }
-
-  hiss(bus, at, length, volume, cutoff) {
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noise;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = cutoff;
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(volume, at);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    src.connect(filter).connect(gain).connect(bus);
-    src.start(at, Math.random() * 0.2, length + 0.02);
-  }
-
-  /** Play a sound effect by event name; unknown names are silent. */
-  play(name) {
-    if (!this.ctx || !this.sfxOn || this.ctx.state !== 'running') return;
-    const t = this.ctx.currentTime;
-    const bus = this.sfxBus;
-    const tone = (type, from, to, delay, length, volume) =>
-      this.tone(bus, type, from, to, t + delay, length, volume);
-    const melody = (notes, gap, length, type = 'square') =>
-      notes.forEach((n, i) => tone(type, hz(midi(n)), hz(midi(n)), i * gap, length, 0.3));
-    switch (name) {
-      case 'jump': tone('square', 210, 520, 0, 0.16, 0.22); break;
-      case 'land': this.hiss(bus, t, 0.05, 0.12, 900); break;
-      case 'coin':
-        tone('square', 988, 988, 0, 0.07, 0.22);
-        tone('square', 1319, 1319, 0.06, 0.24, 0.22);
-        break;
-      case 'stomp':
-        tone('square', 420, 70, 0, 0.2, 0.35);
-        this.hiss(bus, t, 0.09, 0.3, 700);
-        break;
-      case 'hurt':
-        tone('sawtooth', 340, 90, 0, 0.3, 0.35);
-        this.hiss(bus, t, 0.12, 0.25, 500);
-        break;
-      case 'swing': this.hiss(bus, t, 0.09, 0.16, 2600); break;
-      case 'cast': tone('triangle', 720, 240, 0, 0.18, 0.28); break;
-      case 'hit':
-        tone('square', 260, 110, 0, 0.09, 0.2);
-        this.hiss(bus, t, 0.05, 0.14, 1200);
-        break;
-      case 'heal': melody(['C5', 'G5'], 0.07, 0.25, 'triangle'); break;
-      case 'level': melody(['C5', 'E5', 'G5', 'C6', 'E6'], 0.08, 0.35); break;
-      case 'slam':
-        tone('sawtooth', 120, 40, 0, 0.4, 0.4);
-        this.hiss(bus, t, 0.3, 0.35, 200);
-        break;
-      case 'crumble': this.hiss(bus, t, 0.3, 0.22, 350); break;
-      case 'checkpoint': melody(['E5', 'A5', 'C6'], 0.08, 0.25, 'triangle'); break;
-      case 'respawn': tone('triangle', 260, 780, 0, 0.25, 0.3); break;
-      case 'portal':
-        tone('triangle', 200, 1400, 0, 0.85, 0.4);
-        tone('square', 300, 2100, 0.1, 0.7, 0.1);
-        break;
-      case 'select': tone('square', 520, 780, 0, 0.08, 0.16); break;
-      case 'clear': melody(['C5', 'E5', 'G5', 'C6'], 0.1, 0.3); break;
-      case 'victory': melody(['G4', 'C5', 'E5', 'G5', 'E5', 'G5', 'C6'], 0.14, 0.4); break;
-      case 'die':
-      case 'gameover': melody(['E5', 'C5', 'A4', 'F4', 'E4'], 0.17, 0.35); break;
+    gain.gain.value = volume;
+    source.connect(gain).connect(this.voices);
+    source.start(at);
+    if (length) {
+      gain.gain.setValueAtTime(volume, at + length);
+      gain.gain.setTargetAtTime(0, at + length, 0.18);
+      source.stop(at + length + 1.2);
     }
   }
 }

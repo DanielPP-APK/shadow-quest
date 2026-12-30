@@ -14,6 +14,7 @@ import { NPCS, ZONES, getZone } from '../data/zones.js';
 import { LocalLink } from '../net/LocalLink.js';
 import { OnlineLink } from '../net/OnlineLink.js';
 import { RpgRenderer } from './RpgRenderer.js';
+import { Soundscape } from './Soundscape.js';
 import { turnPhone } from './TurnPhone.js';
 import { Ui } from './Ui.js';
 
@@ -35,6 +36,7 @@ export class MmoGame {
     this.save = loadSave();
     this.pace = new Pace(this.save, () => this.ui.toast('This computer is a bit slow, so low power is on. You can change it in Settings.'));
     this.audio = new Audio(this.save);
+    this.sounds = new Soundscape(this.audio);
     this.input = new Input(touch, { stick: true });
     this.touch = touch;
     this.camera = new Camera();
@@ -107,7 +109,7 @@ export class MmoGame {
     this.renderer.iris = 1;
     this.particles.clear();
     this.audio.duck(false);
-    this.audio.playMusic('day');
+    this.audio.place('title');
     this.ui.reset();
     this.ui.screen('title');
   }
@@ -159,6 +161,7 @@ export class MmoGame {
       case 'snap': return this.snapshot(msg);
       case 'me': {
         const first = !this.sheet;
+        this.heard(this.sheet?.c, msg.c);
         this.sheet = msg;
         const { me } = this.view;
         if (me) Object.assign(me, { id: msg.c.name, cls: msg.c.cls, level: msg.c.level, guild: msg.guild, weapon: msg.c.gear.weapon, armor: msg.c.gear.armor });
@@ -178,10 +181,11 @@ export class MmoGame {
         this.view.me.dead = true;
         this.held.clear();
         this.audio.play('die');
+        this.audio.duck(true);
         this.ui.screen('dead');
         return;
       case 'done':
-        this.audio.play('clear');
+        this.audio.play('quest');
         this.ui.log({ ch: 'system', text: `Quest complete: ${QUEST[msg.id].name}` });
         return;
       case 'toast': return this.ui.toast(msg.text);
@@ -194,6 +198,13 @@ export class MmoGame {
       case 'guild': this.guild = msg.guild; return this.ui.social();
       case 'trade': this.trade = msg.trade; return this.ui.trade();
     }
+  }
+
+  /** Gear put on and gold that changed hands. Gold from a fight has its own message. */
+  heard(before, now) {
+    if (!before || !this.ui.open) return;
+    if (['weapon', 'armor', 'charm'].some((slot) => now.gear[slot] !== before.gear[slot])) this.audio.play('equip');
+    else if (now.gold !== before.gold) this.audio.play('coin');
   }
 
   enterZone(msg) {
@@ -210,7 +221,7 @@ export class MmoGame {
     this.renderer.iris = 0;
     this.sentAt = 0;
     this.audio.duck(false);
-    this.audio.playMusic(map.def.music);
+    this.sounds.enter(map, this.view, me.cls);
     this.audio.play('portal');
     this.ui.zone(map);
   }
@@ -270,14 +281,14 @@ export class MmoGame {
         renderer.effect({ kind: 'bolt', x: e.x, y: e.y, tx: e.tx, ty: e.ty, big: Boolean(skill.splash), color: skill.color, life });
         if (skill.splash) renderer.effect({ kind: 'ring', x: e.tx, y: e.ty, r: skill.splash, color: skill.color, life: 0.4, age: -life });
       } else renderer.effect({ kind: 'ring', x: e.x, y: e.y, r: skill.range ?? 30, color: skill.color, life: 0.45 });
-      audio.play(skill.kind === 'melee' ? 'swing' : skill.kind === 'heal' || skill.kind === 'buff' ? 'heal' : 'cast');
+      this.sounds.skill(skill, e, p?.weapon, p === me);
     } else if (e.k === 'hit') {
       const m = view.mobs.get(e.m);
       if (!m) return;
       m.flash = 0.1;
       renderer.label(`${e.d}${e.c ? '!' : ''}`, m.x + m.w / 2 + (Math.random() - 0.5) * 12, m.y - 10, e.c ? '#ff8a3a' : '#e6dfc8');
       particles.burst(m.x + m.w / 2, m.y + m.h / 2, 5, MONSTERS[m.kind].blood, { speed: 80, life: 0.4 });
-      audio.play('hit');
+      this.sounds.hit(m, e.c);
     } else if (e.k === 'die') {
       const m = view.mobs.get(e.m);
       const def = MONSTERS[e.mk];
@@ -285,7 +296,8 @@ export class MmoGame {
       renderer.effect({ kind: 'fall', mob, x: e.x, y: e.y, life: def.boss ? 1.2 : 0.45 });
       particles.burst(e.x + (m?.w ?? 12) / 2, e.y + 6, def.boss ? 60 : 16, [...def.blood, '#0a090e'], { speed: def.boss ? 150 : 80, life: def.boss ? 1.2 : 0.6 });
       if (def.boss) renderer.danger = 1;
-      audio.play(def.boss ? 'victory' : 'stomp');
+      audio.play(`${e.mk}.die`, { x: e.x });
+      if (def.boss) audio.play('bossdead');
     } else if (e.k === 'hurt') {
       const p = this.who(e.n);
       if (!p) return;
@@ -305,7 +317,7 @@ export class MmoGame {
       if (!p) return;
       renderer.label(`+${e.d}`, p.x + 4, p.y - 19, e.mp ? '#8fc4ff' : '#9ad06a');
       particles.burst(p.x + 4, p.y + 10, 10, e.mp ? ['#8fc4ff', '#ffffff'] : ['#9ad06a', '#ffffff'], { speed: 40, gravity: -60, life: 0.7 });
-      if (p === me) audio.play('heal');
+      if (p === me) audio.play(this.time < (this.drankAt ?? -9) + 1 ? 'drink' : 'buff');
     } else if (e.k === 'level') {
       const p = this.who(e.n);
       if (!p) return;
@@ -316,8 +328,8 @@ export class MmoGame {
     } else if (e.k === 'slam') {
       renderer.effect({ kind: 'wave', x: e.x, y: e.y, life: 0.45 });
       if (!this.calm.matches) this.camera.shake = 6;
-      audio.play('slam');
-    } else if (e.k === 'windup') audio.play('crumble');
+      audio.play('slam', { x: e.x });
+    } else if (e.k === 'windup') audio.play('windup', { x: view.mobs.get(e.m)?.x });
   }
 
   /** Sounds and dust from the player's own body. */
@@ -408,6 +420,7 @@ export class MmoGame {
     const have = c.bag.map((s) => s.id).filter((id) => ITEMS[id].slot === 'use' && ITEMS[id][kind]).sort((a, b) => ITEMS[a][kind] - ITEMS[b][kind]);
     if (!have.length) return this.ui.toast(kind === 'hp' ? 'You have no health potions.' : 'You have no mana potions.');
     const missing = st[kind] - c[kind];
+    this.drankAt = this.time;
     this.send({ t: 'use', id: have.find((id) => ITEMS[id][kind] >= missing) ?? have.at(-1) });
   }
 
@@ -444,7 +457,7 @@ export class MmoGame {
     // Menus need few frames, and a paused world even fewer.
     const dt = this.pace.next(now, this.link?.paused ? 20 : this.ui.current ? 30 : Infinity);
     if (dt === null) return;
-    this.renderer.low = this.particles.few = this.pace.low;
+    this.renderer.low = this.particles.few = this.audio.low = this.pace.low;
     this.time += dt;
     this.particles.update(dt);
     if (this.view.me) this.updatePlay(dt);
@@ -504,6 +517,7 @@ export class MmoGame {
       }
     }
     this.camera.follow(me, map.level, dt);
+    if (this.sheet && !this.link?.paused) this.sounds.update(dt);
     this.sendMove(false);
   }
 
@@ -514,6 +528,7 @@ export class MmoGame {
       this.sendMove(true);
       this.send({ t: 'stomp', id: m.id });
       me.bounce(me.jumpWasDown);
+      this.audio.play('stomp');
       this.stompAt = this.time + 0.36;
       return;
     }

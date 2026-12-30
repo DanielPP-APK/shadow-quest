@@ -18,43 +18,43 @@ const spikes = () => land('......^^......', hash(14));
 /** bosses: [kind, number of the piece it guards, counted from 0]. */
 export const ZONES = {
   town: {
-    name: 'Hollowbrook', theme: 'day', music: 'day', minLevel: 1, safe: true, east: 'greenwood',
+    name: 'Hollowbrook', theme: 'day', minLevel: 1, safe: true, east: 'greenwood',
     chunks: [start(), flat(52), finish()], mobs: [],
     npcs: [['rowan', 14], ['bram', 26], ['ivy', 38], ['odette', 50]],
     houses: [[18, 'blue'], [30, 'red'], [42, 'green'], [54, 'purple']], // each beside its owner
   },
   greenwood: {
-    name: 'The Greenwood', theme: 'day', music: 'day', minLevel: 1, west: 'town', east: 'duskfall',
+    name: 'The Greenwood', theme: 'day', minLevel: 1, west: 'town', east: 'duskfall',
     chunks: [start(), flat(10), deck(), pit(3), flat(10), hill(), spikes(), tower(), pit(4), deck(), hill(), flat(26), finish()],
     mobs: [['slime', 9], ['moss', 7]], bosses: [['mosshorn', 11]],
   },
   duskfall: {
-    name: 'Duskfall Hollow', theme: 'dusk', music: 'dusk', minLevel: 4, west: 'greenwood', east: 'emberwood',
+    name: 'Duskfall Hollow', theme: 'dusk', minLevel: 4, west: 'greenwood', east: 'emberwood',
     chunks: [start(), flat(12), hill(), isles(), tower(), spikes(), pit(4), deck(), isles(), hill(), flat(26), finish()],
     mobs: [['shade', 9], ['night', 8]], bosses: [['duskmaw', 10]], npcs: [['wren', 11]],
   },
   emberwood: {
-    name: 'Emberwood', theme: 'ember', music: 'dusk', minLevel: 8, west: 'duskfall', east: 'keep',
+    name: 'Emberwood', theme: 'ember', minLevel: 8, west: 'duskfall', east: 'keep',
     chunks: [start(), hill(), spikes(), pit(4), tower(), hill(), isles(), deck(), spikes(), flat(10), pit(4), tower(), flat(26), finish()],
     mobs: [['ember', 9], ['wraith', 8]], bosses: [['magma', 12]],
   },
   keep: {
-    name: "King's Hall", theme: 'royal', music: 'dusk', minLevel: 12, west: 'emberwood', east: 'crystal',
+    name: "King's Hall", theme: 'royal', minLevel: 12, west: 'emberwood', east: 'crystal',
     chunks: [start(), flat(10), hill(), flat(26), pit(4), deck(), flat(44), finish()],
     mobs: [['guard', 6]], bosses: [['champion', 3], ['king', 6]], throne: 113, // where the King waits
   },
   crystal: {
-    name: 'Crystal Caves', theme: 'crystal', music: 'dusk', minLevel: 16, west: 'keep', east: 'frostpeak',
+    name: 'Crystal Caves', theme: 'crystal', minLevel: 16, west: 'keep', east: 'frostpeak',
     chunks: [start(), flat(12), tower(), pit(4), hill(), flat(28), spikes(), isles(), deck(), hill(), pit(3), flat(36), finish()],
     mobs: [['crystal', 9], ['gem', 8]], npcs: [['pella', 11]], bosses: [['shardback', 5], ['queen', 11]],
   },
   frostpeak: {
-    name: 'Frostpeak', theme: 'frost', music: 'day', minLevel: 20, west: 'crystal', east: 'rift',
+    name: 'Frostpeak', theme: 'frost', minLevel: 20, west: 'crystal', east: 'rift',
     chunks: [start(), flat(12), hill(), spikes(), deck(), flat(28), isles(), hill(), tower(), pit(4), spikes(), flat(36), finish()],
     mobs: [['frost', 9], ['ice', 8]], npcs: [['tor', 11]], bosses: [['warden', 5], ['blizzard', 11]],
   },
   rift: {
-    name: 'The Shadow Rift', theme: 'rift', music: 'dusk', minLevel: 24, west: 'frostpeak', east: 'town',
+    name: 'The Shadow Rift', theme: 'rift', minLevel: 24, west: 'frostpeak', east: 'town',
     chunks: [start(), hill(), isles(), spikes(), flat(28), pit(4), tower(), isles(), hill(), spikes(), deck(), flat(44), finish()],
     mobs: [['void', 9], ['vshade', 8]], bosses: [['sentinel', 4], ['emperor', 11]],
   },

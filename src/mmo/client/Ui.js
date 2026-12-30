@@ -106,10 +106,12 @@ export class Ui {
       h('div', { class: 'corner tc' }, this.bossBox, this.toasts, this.askBox),
       h('div', { class: 'corner bl' }, this.logBox, this.chatForm),
       h('div', { class: 'corner bc' }, this.prompt, this.skillBox),
-      h('nav', { class: 'corner br', 'aria-label': 'Windows' }, button('Chat', () => this.openChat(), { title: 'Chat (Enter)' }), dock, button('Menu', () => this.screen('pause'), { title: 'Menu (Esc)' })),
+      this.dock = h('nav', { class: 'corner br', 'aria-label': 'Windows' }, button('Chat', () => this.openChat(), { title: 'Chat (Enter)' }), dock, button('Menu', () => this.screen('pause'), { title: 'Menu (Esc)' })),
       h('div', { class: 'xp', role: 'img' }, this.xpFill, this.xpText),
       this.windowBox, this.tradeBox,
     );
+    // The menu buttons take one row or more, and on phones the messages go right below them.
+    new ResizeObserver(() => this.hud.style.setProperty('--dock', `${this.dock.offsetHeight}px`)).observe(this.dock);
   }
 
   reset() {
@@ -283,6 +285,10 @@ export class Ui {
     this.logBox.append(h('p', { class: `ch-${msg.ch}` }, who && h('b', {}, `${who}: `), msg.text));
     while (this.logBox.children.length > LOG_MAX) this.logBox.firstChild.remove();
     if (atEnd) this.logBox.scrollTop = this.logBox.scrollHeight;
+    // Phones have little room, so there the messages fade until the next one or the chat opens.
+    this.logBox.classList.remove('quiet');
+    clearTimeout(this.logTimer);
+    this.logTimer = setTimeout(() => this.logBox.classList.add('quiet'), 8000);
   }
 
   openChat() {

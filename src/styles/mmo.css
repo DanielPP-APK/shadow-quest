@@ -184,6 +184,28 @@ summary { cursor: pointer; min-height: 32px; }
 /* With the round buttons, the talk button goes where the skill bar was. */
 .touching .prompt { margin-bottom: 0; }
 
+/* Phones: messages sit below the menu buttons, between the cards, so the thumbs keep both corners. */
+@media (max-height: 460px) {
+  .touching .bl { top: calc(12px + var(--dock, 36px) + env(safe-area-inset-top)); left: calc(14.5em + env(safe-area-inset-left)); width: calc(100vw - 28em - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+  .touching .log { justify-self: center; max-width: 100%; max-height: calc(2.6em + 10px); transition: opacity 0.6s; }
+  .touching .log.quiet:not(:has(+ form:not([hidden]))) { opacity: 0; }
+  .touching .tc { top: calc(64px + var(--dock, 36px) + env(safe-area-inset-top)); }
+}
+/* Very short, as when the browser keeps its address bar: a lower, wider arc, and only the first quest. */
+@media (max-height: 340px) {
+  .mmo #touch .act-2 { --r: 190; --b: 121; }
+  .mmo #touch .act-hp { --r: 200; --b: 51; }
+  .mmo #touch .act-mp { --r: 259; --b: 90; }
+  .touching .bc { left: 43%; bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .touching .prompt { min-height: 36px; padding: 2px 12px; }
+  .touching .minimap canvas { height: 20px; }
+  .touching .tracker div:nth-child(n + 2) { display: none; }
+}
+@media (max-width: 700px) and (max-height: 460px) {
+  .touching .br { gap: 3px; }
+  .touching .br button { padding: 3px 5px; font-size: 0.85em; }
+}
+
 /* Phones held upright see only this. */
 .turn { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; background: var(--night); text-align: center; touch-action: none; }
 .turn img { width: 300px; height: 186px; margin-bottom: 14px; }

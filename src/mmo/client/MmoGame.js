@@ -37,6 +37,7 @@ export class MmoGame {
     this.input = new Input(touch);
     this.touch = touch;
     this.camera = new Camera();
+    this.camera.lift = 172; // clears the touch buttons
     this.particles = new Particles();
     this.renderer = new RpgRenderer(canvas, this.camera);
     this.renderer.particles = this.particles;
@@ -457,6 +458,7 @@ export class MmoGame {
       input.clear();
     }
     this.touch.hidden = !(this.usesTouch && active);
+    if (this.usesTouch) this.touch.parentElement.classList.add('touching');
     const keys = input.read();
     if (!me.dead && !me.falling) {
       const steps = Math.max(1, Math.ceil(dt / STEP - 1e-6));

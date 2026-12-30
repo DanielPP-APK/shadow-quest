@@ -91,9 +91,8 @@ export class Ui {
     this.xpFill = h('i');
     this.xpText = h('span');
     this.skillBox = h('div', { class: 'skills', oncontextmenu: (e) => e.preventDefault() });
-    this.attackIcon = h('img', { class: 'px', alt: '' });
-    this.attack = h('button', { type: 'button', tabindex: '-1', class: 'attack', 'aria-label': 'Attack', ...this.holdSkill(0) }, this.attackIcon);
-    this.game.touch.append(this.attack);
+    this.touchBox = h('div', { class: 'acts' }); // the same buttons, round, for thumbs
+    this.game.touch.append(this.touchBox);
     this.askBox = h('div', { class: 'ask', hidden: true, role: 'alertdialog', 'aria-label': 'Invitation' });
     this.windowBox = h('section', { class: 'window', hidden: true });
     this.tradeBox = h('section', { class: 'window trade', hidden: true, 'aria-label': 'Trade' });
@@ -146,18 +145,18 @@ export class Ui {
     this.refresh();
   }
 
-  /** Handlers for a button that works on touch, not on release, and repeats while held. */
-  holdSkill(i) {
+  /** Handlers for a button that works when touched, not when released. */
+  onPress(press, click = press) {
     return {
       onpointerdown: (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
         document.activeElement?.blur();
-        this.game.press(e.pointerId, i);
+        press(e.pointerId);
       },
       onmousedown: (e) => e.preventDefault(), // keeps the focus, so Space still jumps
       ondragstart: (e) => e.preventDefault(),
-      onclick: (e) => { if (e.detail === 0) this.game.useSkill(i); }, // keyboard and screen readers
+      onclick: (e) => { if (e.detail === 0) click(); }, // keyboard and screen readers
     };
   }
 
@@ -167,15 +166,28 @@ export class Ui {
     const key = `${c.cls}${c.level}|${count('hp')}|${count('mp')}`;
     if (key === this.skillKey) return;
     this.skillKey = key;
-    const make = (id, icon, label, hint, on, locked, badge) => {
+    const { skills } = CLASSES[c.cls];
+    const make = (kind, { id, icon, label, hint, on, need, badge, index }) => {
       const shade = h('i', { class: 'shade' });
-      const el = button([h('img', { class: 'px', alt: '', src: ITEMS[icon] ? itemPicture(icon) : iconImage(icon) }), shade, h('kbd', {}, hint), badge !== undefined && h('small', {}, String(badge))], undefined, { ...on, title: label, 'aria-label': label, class: locked ? 'locked' : '' });
-      return { id, el, shade };
+      const note = need && kind ? `Lv ${need}` : badge;
+      const el = button([h('img', { class: 'px', alt: '', src: ITEMS[icon] ? itemPicture(icon) : iconImage(icon) }), shade, !kind && h('kbd', {}, hint), note !== undefined && h('small', {}, String(note))], undefined, {
+        ...on, title: label, 'aria-label': label, tabindex: kind ? '-1' : null, class: `${kind && `act act-${index}`} ${need ? 'locked' : ''}`,
+      });
+      return { id, el, shade, index };
     };
-    this.slots = CLASSES[c.cls].skills.map((s, i) => make(s.id, s.icon, c.level < s.level ? `${s.name}, unlocks at level ${s.level}` : `${s.name}${s.mp ? `, ${s.mp} mana` : ''}`, String(i + 1), this.holdSkill(i), c.level < s.level));
-    this.attackIcon.src = iconImage(CLASSES[c.cls].skills[0].icon);
-    this.slots.push(make('potion', 'hp1', 'Health potion', 'R', { onclick: () => this.game.drink('hp') }, false, count('hp')), make('potion', 'mp1', 'Mana potion', 'F', { onclick: () => this.game.drink('mp') }, false, count('mp')));
-    this.skillBox.replaceChildren(...this.slots.map((s) => s.el));
+    const list = skills.map((s, i) => {
+      const need = c.level < s.level ? s.level : undefined;
+      const label = need ? `${s.name}, unlocks at level ${need}` : `${s.name}${s.mp ? `, ${s.mp} mana` : ''}`;
+      return { id: s.id, icon: s.icon, label, hint: String(i + 1), on: this.onPress((finger) => this.game.press(finger, i), () => this.game.useSkill(i)), need, index: i };
+    });
+    for (const [kind, label, hint] of [['hp', 'Health potion', 'R'], ['mp', 'Mana potion', 'F']]) {
+      list.push({ id: 'potion', icon: `${kind}1`, label, hint, on: this.onPress(() => this.game.drink(kind)), badge: count(kind), index: kind });
+    }
+    const bar = list.map((b) => make('', b));
+    const round = list.map((b) => make('touch', b));
+    this.slots = [...bar, ...round];
+    this.skillBox.replaceChildren(...bar.map((b) => b.el));
+    this.touchBox.replaceChildren(...round.map((b) => b.el));
   }
 
   track() {
@@ -209,13 +221,14 @@ export class Ui {
   frame(dt) {
     const { game } = this;
     if (!game.view.me || !game.sheet) return;
-    const attacking = [...game.held.values()].includes(0);
-    if (this.attacking !== attacking) this.attack.classList.toggle('down', this.attacking = attacking);
+    const held = [...game.held.values()];
     for (const slot of this.slots ?? []) {
       const cd = game.cooldowns[slot.id];
       const left = cd ? Math.max(0, (cd.until - game.time) / cd.total) : 0;
       const height = `${Math.ceil(left * 100)}%`;
       if (slot.last !== height) slot.shade.style.height = slot.last = height;
+      const down = held.includes(slot.index);
+      if (slot.down !== down) slot.el.classList.toggle('down', slot.down = down);
     }
     this.slow = (this.slow ?? 0) - dt;
     if (this.slow > 0) return;

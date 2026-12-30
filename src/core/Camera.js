@@ -6,6 +6,7 @@ export class Camera {
     this.y = 0;
     this.w = 320;
     this.h = 216;
+    this.lift = 110; // on tall screens, how far the ground sits above the bottom
     this.look = 0;
     this.shake = 0;
     this.time = 0;
@@ -23,7 +24,7 @@ export class Camera {
     this.x = Math.max(0, Math.min(this.x, level.width - this.w));
     if (this.h >= level.height) {
       // Tall (portrait) screens: lift the ground clear of the touch buttons.
-      this.y = level.height - this.h + Math.min(110, this.h - level.height);
+      this.y = level.height - this.h + Math.min(this.lift, this.h - level.height);
     } else {
       this.y = Math.max(0, Math.min(this.y, level.height - this.h));
     }

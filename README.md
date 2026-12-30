@@ -25,7 +25,7 @@ Open the address Vite prints. Opening `index.html` straight from disk does not w
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Move | A / D or Left / Right | On-screen arrows |
+| Move | A / D or Left / Right | Round joystick |
 | Jump (hold to go higher) | Space, W or Up | Jump button |
 | Attack (hold to repeat) | J, 1 or left mouse button | Big round button in the corner |
 | Skills (hold to repeat) | 2, 3, 4 | Round buttons around it |

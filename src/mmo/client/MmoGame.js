@@ -34,7 +34,7 @@ export class MmoGame {
     this.save = loadSave();
     this.pace = new Pace(this.save, () => this.ui.toast('This computer is a bit slow, so low power is on. You can change it in Settings.'));
     this.audio = new Audio(this.save);
-    this.input = new Input(touch);
+    this.input = new Input(touch, { stick: true });
     this.touch = touch;
     this.camera = new Camera();
     this.camera.lift = 172; // clears the touch buttons

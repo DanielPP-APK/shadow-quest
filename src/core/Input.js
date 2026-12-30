@@ -6,7 +6,8 @@ const KEYS = {
 
 /** Merges keyboard and touch into one { left, right, jump } state. */
 export class Input {
-  constructor(touchRoot) {
+  /** stick: a round joystick for touch, in place of two arrow buttons. */
+  constructor(touchRoot, { stick = false } = {}) {
     this.enabled = false; // true only while a level is being played
     this.keys = new Set();
     this.touch = { left: false, right: false, jump: false };
@@ -21,18 +22,21 @@ export class Input {
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.clear());
-    this.buildTouch(touchRoot);
+    this.buildTouch(touchRoot, stick);
   }
 
-  buildTouch(root) {
+  buildTouch(root, stick) {
     this.touchRoot = root;
     root.innerHTML = `
-      <div class="pad" data-pad>
+      ${stick ? `<div class="stick" data-pad role="img" aria-label="Joystick: slide left or right to move">
+        <i class="arrow arrow-left" data-key="left"></i><i class="arrow arrow-right" data-key="right"></i><b class="knob"></b>
+      </div>` : `<div class="pad" data-pad>
         <button type="button" tabindex="-1" data-key="left" aria-label="Move left"><i class="arrow arrow-left"></i></button>
         <button type="button" tabindex="-1" data-key="right" aria-label="Move right"><i class="arrow arrow-right"></i></button>
-      </div>
+      </div>`}
       <button type="button" tabindex="-1" class="jump" data-key="jump" aria-label="Jump"><i class="arrow arrow-up"></i></button>`;
     const pad = root.querySelector('[data-pad]');
+    this.knob = root.querySelector('.knob');
     this.buttons = {
       left: root.querySelector('[data-key=left]'),
       right: root.querySelector('[data-key=right]'),
@@ -44,15 +48,21 @@ export class Input {
     const steer = (e) => {
       if (e.pointerId !== padFinger) return;
       const box = pad.getBoundingClientRect();
-      const goRight = e.clientX > box.left + box.width / 2;
-      this.setTouch('left', !goRight);
-      this.setTouch('right', goRight);
+      const dx = e.clientX - box.left - box.width / 2;
+      const rest = stick ? box.width * 0.1 : 0; // the middle of the stick stands still
+      this.setTouch('left', dx <= -rest);
+      this.setTouch('right', dx > rest);
+      if (!stick) return;
+      const dy = e.clientY - box.top - box.height / 2;
+      const pull = Math.min(1, (box.width * 0.32) / (Math.hypot(dx, dy) || 1));
+      this.knob.style.transform = `translate(${dx * pull}px, ${dy * pull}px)`;
     };
     const letGo = (e) => {
       if (e.pointerId !== padFinger) return;
       padFinger = null;
       this.setTouch('left', false);
       this.setTouch('right', false);
+      if (stick) this.knob.style.transform = '';
     };
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -87,6 +97,7 @@ export class Input {
     this.keys.clear();
     this.tapped = false;
     for (const key of ['left', 'right', 'jump']) this.setTouch(key, false);
+    if (this.knob) this.knob.style.transform = '';
   }
 
   /** Call once per frame. Reuses the same object. */

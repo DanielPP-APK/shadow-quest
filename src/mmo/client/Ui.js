@@ -211,7 +211,7 @@ export class Ui {
     ground.width = level.cols;
     ground.height = level.rows;
     const ctx = ground.getContext('2d');
-    ctx.fillStyle = '#4fbf8b';
+    ctx.fillStyle = '#6a6472';
     for (let row = 0; row < level.rows; row++) for (let col = 0; col < level.cols; col++) if (level.at(col, row) === 1 || level.at(col, row) === 3) ctx.fillRect(col, row, 1, 1);
     this.ground = ground;
     this.map.width = level.cols;
@@ -255,15 +255,15 @@ export class Ui {
   drawMap() {
     const { view } = this.game;
     const ctx = this.map.getContext('2d');
-    ctx.fillStyle = '#28496e';
+    ctx.fillStyle = '#14121a';
     ctx.fillRect(0, 0, this.map.width, this.map.height);
     ctx.drawImage(this.ground, 0, 0);
     const dot = (o, color) => { ctx.fillStyle = color; ctx.fillRect(Math.round(o.x / 16) - 1, Math.min(this.map.height - 3, Math.round(o.y / 16) - 1), 3, 3); };
-    for (const p of view.map.portals) dot({ x: p.x, y: p.y - 24 }, '#b06cf5');
-    for (const m of view.mobs.values()) if (MONSTERS[m.kind].boss) dot(m, '#ee4055');
-    for (const n of view.map.npcs) dot({ x: n.x, y: n.y - 16 }, '#a4e05c');
+    for (const p of view.map.portals) dot({ x: p.x, y: p.y - 24 }, '#c46bff');
+    for (const m of view.mobs.values()) if (MONSTERS[m.kind].boss) dot(m, '#ff2a3a');
+    for (const n of view.map.npcs) dot({ x: n.x, y: n.y - 16 }, '#8fc46a');
     for (const p of view.players.values()) dot(p, view.party.has(p.id) ? '#8fc4ff' : '#ffffff');
-    dot(view.me, '#ffcf3f');
+    dot(view.me, '#ffc050');
   }
 
   toast(text) {
@@ -380,7 +380,7 @@ export class Ui {
   /** A row with the item's picture. */
   itemRow(id, n, note, ...actions) {
     const row = this.row([itemName(id), n > 1 && ` x${n}`], note, ...actions);
-    row.prepend(h('img', { class: 'px pic', alt: '', src: itemPicture(id) }));
+    row.prepend(h('img', { class: `px pic ${RARITIES[ITEMS[id].rarity]}`, alt: '', src: itemPicture(id) }));
     return row;
   }
 

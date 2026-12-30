@@ -10,8 +10,8 @@ function phone(ctx, x, y, w, h) {
     ctx.fillRect(x + inset + corner, y + inset, w - 2 * (inset + corner), h - 2 * inset);
     ctx.fillRect(x + inset, y + inset + corner, w - 2 * inset, h - 2 * (inset + corner));
   };
-  box('#8f8ab8', 0, 2);
-  box('#4a4768', 1, 1);
+  box('#80652d', 0, 2);
+  box('#25232a', 1, 1);
 }
 
 /** An upright phone, an arrow, and the same phone on its side with the game on it. */
@@ -19,12 +19,12 @@ function picture() {
   const c = makeCanvas(100, 62);
   const ctx = c.getContext('2d');
   phone(ctx, 1, 14, 27, 47);
-  ctx.fillStyle = '#14122b';
+  ctx.fillStyle = '#0b0a10';
   ctx.fillRect(4, 19, 21, 36);
-  ctx.fillStyle = '#8f8ab8';
+  ctx.fillStyle = '#80652d';
   ctx.fillRect(13, 57, 3, 2);
 
-  ctx.fillStyle = '#ffcf3f';
+  ctx.fillStyle = '#c01426';
   for (let a = Math.PI; a < 2 * Math.PI; a += 0.03) ctx.fillRect(Math.round(40 + 25 * Math.cos(a)), Math.round(14 + 12 * Math.sin(a)), 3, 3);
   for (let i = 0; i < 6; i++) ctx.fillRect(61 + i, 14 + i, 11 - 2 * i, 1);
 
@@ -33,19 +33,18 @@ function picture() {
   ctx.beginPath();
   ctx.rect(39, 27, 53, 31);
   ctx.clip();
-  ctx.fillStyle = '#6fbdf2';
+  ctx.fillStyle = '#241a30';
   ctx.fillRect(39, 27, 53, 31);
-  for (const [x, y, r] of [[47, 34, 3], [51, 32, 4], [55, 34, 3]]) disc(ctx, x, y, r, '#ffffff');
-  for (const [x, y, r] of [[82, 41, 6], [87, 45, 6], [78, 46, 5]]) disc(ctx, x, y, r, '#3f9a4a');
-  ctx.fillStyle = '#6b4a2e';
-  ctx.fillRect(82, 46, 3, 8);
-  ctx.fillStyle = '#7a4f30';
+  disc(ctx, 46, 34, 4, '#c9c1a8');
+  ctx.fillStyle = '#0a090e';
+  for (const [x, y, w, h] of [[82, 38, 3, 16], [76, 38, 7, 2], [76, 34, 2, 5], [84, 42, 6, 2], [88, 36, 2, 7], [80, 32, 2, 7]]) ctx.fillRect(x, y, w, h); // a dead tree
+  ctx.fillStyle = '#2a2430';
   ctx.fillRect(39, 53, 53, 5);
-  ctx.fillStyle = '#6cc04a';
+  ctx.fillStyle = '#5c1210';
   ctx.fillRect(39, 52, 53, 2);
   ctx.drawImage(heroPicture('warrior'), 50, 25);
   ctx.restore();
-  ctx.fillStyle = '#8f8ab8';
+  ctx.fillStyle = '#80652d';
   ctx.fillRect(95, 41, 2, 3);
   return c.toDataURL();
 }
